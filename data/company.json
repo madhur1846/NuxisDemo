@@ -1,6 +1,6 @@
 {
  "name": "SJS Enterprises",
- "version": 8,
+ "version": 9,
  "note": "Sample data. Every bill, person and amount is made up.",
  "today": "2026-12-26",
  "currency": "INR",
