@@ -62,7 +62,7 @@ function Work({ item, live, openFile }: { item: ItemDetail; live?: boolean; open
   const used = new Set(item.finding?.lines.flatMap((l) => marksFor(l, item.finding!.marks ?? [])).map((m) => m.file)), rest = item.finding?.evidence.filter((e) => !used.has(e.file)) ?? [];
   useEffect(() => { if (!working) box.current?.scrollTo(0, 0); }, [working]);
   const owner = state.people.find((p) => p.id === item.approver);
-  const doneBy = { rules: 'Checked by fixed rules', ai: 'Checked by Claude', qwen: 'Checked by Qwen, for testing', practice: 'Saved answer' };
+  const doneBy = { rules: 'Checked by fixed rules', ai: 'Checked by Claude', qwen: 'Checked by Qwen, for testing', practice: 'Demo answer' };
   return (
     <section className="cv" ref={box} aria-live="off">
       <div className="ch">

@@ -129,7 +129,7 @@ app.post('/api/engine', (req, res) => {
   if (b.engine === 'qwen' && qwenState() === 'missing') throw new NotAllowed('Qwen is not set up on this computer. See “Qwen” in README.md.');
   setSetting('engine', b.engine);
   setSetting('last_error', '');
-  audit(who(b.user), 'Chose who does the reading', 'AI', b.engine === 'saved' ? 'Saved answers' : NAMES[b.engine]);
+  audit(who(b.user), 'Chose who does the reading', 'AI', b.engine === 'saved' ? 'Demo answers' : NAMES[b.engine]);
   if (b.engine === 'qwen') startQwen().catch((e) => { if (engine() !== 'qwen') return; setSetting('last_error', (e as Error).message); setSetting('engine', 'saved'); changed(); });
   else stopQwen();
   changed();
@@ -207,7 +207,7 @@ start();
 startDesk();
 app.listen(config.port, '127.0.0.1', () => {
   console.log(`\n  NuxisAI demo is ready:  http://localhost:${config.port}\n`);
-  console.log(`  AI: starts with saved answers, which are free. Qwen ${qwenState() === 'missing' ? 'is not set up' : 'can be chosen'}. Claude ${hasKey() ? `can be chosen (${config.model})` : 'needs ANTHROPIC_API_KEY in the .env file'}.`);
+  console.log(`  AI: starts with demo answers, which are free. Qwen ${qwenState() === 'missing' ? 'is not set up' : 'can be chosen'}. Claude ${hasKey() ? `can be chosen (${config.model})` : 'needs ANTHROPIC_API_KEY in the .env file'}.`);
   console.log(`  Data folder: ${config.dataDir}\n  Press Control + C to stop.\n`);
 }).on('error', (e: NodeJS.ErrnoException) => {
   console.error(e.code === 'EADDRINUSE' ? `\n  Port ${config.port} is already in use. The demo may already be open at http://localhost:${config.port}. Close it first, or set PORT=4001 in .env.\n` : e);

@@ -230,7 +230,7 @@ async function investigate(w: Work): Promise<Outcome> {
   }
   if (!result) {
     const saved = CASES[practiceKey(item)];
-    if (!saved) throw new Error('There is no saved answer for this item. Choose Qwen or Claude at the top, then try again.');
+    if (!saved) throw new Error('There is no demo answer for this item. Choose Qwen or Claude at the top, then try again.');
     for (const [tool, input] of saved.steps) {
       const run = runTool(tool, input, item, numbers);
       if (run.isError) throw new Error(`Saved run, ${tool}: ${run.content}`);

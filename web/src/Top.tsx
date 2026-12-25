@@ -13,7 +13,7 @@ export function AgentPicker({ pick, employee = false, forYou = 0 }: { pick: (j: 
 }
 
 const ENGINES: { key: Engine; name: string; help: string }[] = [
-  { key: 'saved', name: 'Saved', help: 'Saved answers on the same files. Free.' },
+  { key: 'saved', name: 'Demo', help: 'Demo answers, prepared before on the same files. Free.' },
   { key: 'qwen', name: 'Qwen', help: 'Runs on this computer. Free, for testing.' },
   { key: 'claude', name: 'Claude', help: 'Uses your API credit.' },
 ];
@@ -28,7 +28,7 @@ export function EnginePicker({ light = false }: { light?: boolean }) {
   const click = (k: Engine) => {
     if (k === ai.engine) return;
     if (k === 'claude') return setAsking(true);
-    void choose(k, k === 'saved' ? 'Saved answers. Free.' : 'Qwen is starting on this computer. Free.');
+    void choose(k, k === 'saved' ? 'Demo answers. Free.' : 'Qwen is starting on this computer. Free.');
   };
   const starting = ai.engine === 'qwen' && ai.qwen !== 'ready';
   return (

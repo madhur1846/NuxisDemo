@@ -27,7 +27,7 @@ A case always opens as it stands now. "Play it again" shows it step by step and 
 - It asks suppliers, reads their answers (Hindi, Hinglish, English), compares every way out and proposes the lowest-cost plan it finds that keeps the line running. Only a clear promise counts: a refusal, a "maybe", a day that does not exist or an amount without a day is asked again and is in no calculation. A missing data file stops the agents, it is never read as zero.
 - New purchase orders and changes of the production plan need a person. A plan that leaves pieces missing goes to the CFO.
 
-The calculation is normal code, not AI. In Saved, replies are read by fixed rules. With Qwen or Claude chosen, only what you type yourself is read by the model; this part is not tested yet.
+The calculation is normal code, not AI. In Demo, replies are read by fixed rules. With Qwen or Claude chosen, only what you type yourself is read by the model; this part is not tested yet.
 
 Change a file in `data/purchase/` and reset the demo: the answers change. An older sample with two plants is in `tests/fixtures/two-plants/`.
 
@@ -59,19 +59,19 @@ From a terminal: `npm start`. It needs Node.js 22.13 or newer.
 
 Open the file `.env` in this folder and paste the key after `ANTHROPIC_API_KEY=`. Save it and start again. Finder hides files that start with a dot: press Command + Shift + . to show them.
 
-## Saved, Qwen or Claude
+## Demo, Qwen or Claude
 
 The button in the top bar chooses who does the reading. It counts for the next items and questions, not for finished ones.
 
 | Choice | Cost | Use it for |
 |---|---|---|
-| **Saved** | Free | The normal start. The same tools read the same files, but the conclusions of the harder cases were written before. |
+| **Demo** | Free | The normal start. The same tools read the same files, but the conclusions of the harder cases were written before. |
 | **Qwen** | Free | Testing. A small model on this computer. It makes more mistakes than Claude, so check the amounts. |
 | **Claude** | API credit | The demo. The app asks before it switches. |
 
-While Qwen is chosen, nothing is sent to Claude. After each start and each reset the app is back on Saved.
+While Qwen is chosen, nothing is sent to Claude. After each start and each reset the app is back on Demo.
 
-**What Claude costs (estimates):** about $0.10 for an item that needs reading, about $1.50 for a full run, about $0.02 for a question or an instruction. In Saved, single buttons such as "Check live with Claude" cost the same. Claude stops at the spending limit on the AI control page ($1 at first). The Claude Console has the real number.
+**What Claude costs (estimates):** about $0.10 for an item that needs reading, about $1.50 for a full run, about $0.02 for a question or an instruction. In Demo, single buttons such as "Check live with Claude" cost the same. Claude stops at the spending limit on the AI control page ($1 at first). The Claude Console has the real number.
 
 `npm run check-agent` compares six main cases with the known answers (Claude, about $0.55). One case: `npm run check-agent -- PO-2`. With Qwen, free: `npm run check-agent -- --qwen`.
 
