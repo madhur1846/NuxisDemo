@@ -16,7 +16,7 @@ Open the drop-down at the top and choose it under "AI employees". It has one goa
 **The demo, in five minutes.** The grey bar at the bottom is the demo control. It is not part of the product: it lets in what comes from outside by itself in real work.
 
 1. Work list: every case, whom it waits for, and the next step. Open "Foam tape 0.8 mm".
-2. "Run simulation": the email of Meridian Tapes arrives. A box says what the problem is and which agent starts. Close it, and the work list shows under the case which agents have started and which one works now. They count again and ask two other suppliers.
+2. "Run simulation": the email of Meridian Tapes arrives. A short message says what the problem is, and its row in the work list is marked. The agents do not begin by themselves: open Live agent and press "Start the agent". They count again and ask two other suppliers.
 3. The case shows what changed, the count for every day, the offers and the plan: 2,100 m from Eastgate Adhesives, Rs 37,800, which is Rs 6,300 more than usual. Approve it, or write a better plan.
 4. "Run simulation" again for each step: the ERP entry, the acceptance of the supplier, the days, the goods, the quality test. Only the last one closes the case.
 5. "Something else" brings trouble: an unclear reply, the same email twice, a late supplier, half a delivery, goods on hold in quality.

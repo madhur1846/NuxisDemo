@@ -637,14 +637,19 @@ export async function play(id: string, ask: string, text: string) {
   ({ d, w, a } = find());
   const ans = hear(d, w, a, text, '', outside(a) ? howFor(d, a) : 'inside', ready); keep(); return ans;
 }
-/** Notes what a simulation did, so that the screen can say which problem came and which agents started because of it. With hold the agents wait until the person has read it. */
+/** Notes what a simulation did, so that the screen can say which problem came and which agents started because of it. With hold the agents wait until a person starts them on the Live agent page. */
 export function noteHit(d: Desk, from: Hit['from'], hold: boolean, h: Pick<Hit, 'title' | 'bad' | 'text'> & Partial<Hit>): Hit {
   const held = hold && busy(d); if (held) d.on = false;
-  return (d.hit = { mail: null, agent: 'Shortage agent', job: 'Counts every material again and looks if a line will stop.', ...h, from, held });
+  return (d.hit = { agent: 'Shortage agent', work: '', ...h, from, held });
+}
+/** The open case that has to deal with it, if there is one already. */
+export function hitBy(d: Desk, e: Event_): string {
+  const x = d.world.deliveries.find((y) => y.id === e.delivery), part = x?.part ?? e.part, plant = x?.plant ?? e.plant, l = d.work.filter((w) => open(w) && w.kind !== 'orders');
+  return (l.find((w) => !!x && (w.follows.includes(x.id) || w.delivery === x.id)) ?? l.find((w) => w.kind === 'rescue' && w.part === part && w.plant === plant))?.id ?? '';
 }
 export const stepsNow = (d: Desk): Hit['from'] => Object.fromEntries(d.work.map((w) => [w.id, w.steps.length]));
 const PROBLEM: Record<string, string> = { late: 'An order comes late', count: 'The stock is less than the ERP says', demand: 'A customer wants more' };
-export function makeHappen(e: Event_, user: string, hold = false): Hit { const d = theDesk(), from = stepsNow(d); happen(d, e); noteHit(d, from, hold, { title: PROBLEM[e.type] ?? 'Something changed', bad: true, text: d.news.at(-1)?.text ?? '' }); audit('Demo control', 'Made something happen', 'Lets in what comes from outside', d.news[d.news.length - 1]?.text ?? ''); keep(); return d.hit!; }
+export function makeHappen(e: Event_, user: string, hold = false): Hit { const d = theDesk(), from = stepsNow(d); happen(d, e); noteHit(d, from, hold, { title: PROBLEM[e.type] ?? 'Something changed', bad: true, text: d.news.at(-1)?.text ?? '', work: hitBy(d, e) }); audit('Demo control', 'Made something happen', 'Lets in what comes from outside', d.news[d.news.length - 1]?.text ?? ''); keep(); return d.hit!; }
 
 /** Who does what at this moment. Taken from the real steps, never invented. */
 export function teamNow(d: Desk): Now[] {

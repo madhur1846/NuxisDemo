@@ -5,7 +5,7 @@ import { NotAllowed } from '../actions.ts';
 import { addWork } from './calendar.ts';
 import { dispatch, makeToday, morning, type DayNews } from './day.ts';
 import { partOf } from './engine.ts';
-import { ME, noteHit, stepsNow, answer, audit, busy, happen, hear, heldAsk, howFor, keep, openOrders, passDay, personOf, prove, step, takeAnswer, theDesk, type Desk } from './desk.ts';
+import { ME, hitBy, noteHit, stepsNow, answer, audit, busy, happen, hear, heldAsk, howFor, keep, openOrders, passDay, personOf, prove, step, takeAnswer, theDesk, type Desk } from './desk.ts';
 import { num, short } from './people.ts';
 import { FAR } from './rescue.ts';
 
@@ -43,28 +43,26 @@ export function outsideOf(d: Desk): { next: Outside | null; other: Outside[] } {
 /** Lets one thing in. Every one of them goes through the same door as in real work: a reply is read, goods are counted, a day passes. */
 export function letIn(id: string, user: string, d: Desk = theDesk(), hold = false): Hit {
   const o = outsideOf(d), it = [o.next, ...o.other].find((x) => x?.id === id); if (!it) throw new NotAllowed('This cannot happen now.');
-  const h = held(d), open = openOrders(d)[0], from = stepsNow(d), news = d.news.length, said = d.messages.length;
+  const h = held(d), open = openOrders(d)[0], from = stepsNow(d), news = d.news.length, x = ordered(d);
   if (id === 'mail') { const po = poOf(d, h!.a!.ref); answer(d, h!.w, h!.a!); d.read.push(`${po} ${d.messages.at(-1)!.id}`); d.checked = d.world.day; }
   if (id === 'unclear') { const { w, a } = h!; hear(d, w, a!, `${UNCLEAR}${a!.person}`, '', howFor(d, a!)); w.status = 'waiting'; }
   if (id === 'again') again(d);
   if (id === 'erp' || id === 'accept') takeAnswer(d, open);
-  if (id === 'late') { const x = ordered(d)!; happen(d, { type: 'late', delivery: x.id, qty: 2 }); }
+  if (id === 'late') happen(d, { type: 'late', delivery: x!.id, qty: 2 });
   if (id === 'less') { const x = onRoad(d)!, got = Math.floor(x.qty / 2); d.world.deliveries.push({ ...x, id: `${x.id}r`, qty: x.qty - got, leaves: FAR, told_on: d.world.day, sent: '', arrives: '', confirmed: false }); x.qty = got; for (const w of d.work) if (w.follows.includes(x.id)) w.follows.push(`${x.id}r`); passDay(d); }
   if (id === 'hold') { const s = testing(d)!, w = d.work.find((x) => x.trail.some((t) => t.po === s.lot))!; s.state = 'blocked'; prove(d, w, 'quality', 'Failed the test, on hold', s.lot, 0, s.qty); step(d, w, 'Rejected goods agent', `Quality holds ${s.lot}`, `${num(s.qty)} ${partOf(d.world, s.part).unit} are in the store but cannot be used. They are not counted.`); d.checked = ''; d.bought = ''; }
   if (id === 'day') passDay(d);
   if (d.on === false && id !== 'erp' && id !== 'accept') d.on = true;
   personOf(user); audit('Demo control', it.label, 'Lets in what comes from outside', it.detail);
-  const hit = noteHit(d, from, hold, { ...told(d, it, from, news), ...(id === 'mail' ? late(d, h!.w, h!.a!) : {}) }), mail = d.messages.slice(said).find((m) => m.side === 'them' && m.how === 'email');
-  if (mail) hit.mail = { from: `${mail.person}, ${mail.with}`, text: mail.text };
+  const hit = noteHit(d, from, hold, { ...told(d, it, from, news), ...(id === 'mail' ? late(d, h!.w, h!.a!) : {}), ...(id === 'late' ? { work: hitBy(d, { type: 'late', delivery: x!.id }) } : {}) });
   keep(); return hit;
 }
 /** The problem in the words of the desk: its own new steps and news, nothing else. */
 function told(d: Desk, it: Outside, from: Hit['from'], news: number): Pick<Hit, 'title' | 'bad' | 'text'> & Partial<Hit> {
-  const steps = d.work.flatMap((w) => w.steps.slice(from[w.id] ?? 0)), fresh = d.news.slice(news), wrong = fresh.filter((n) => n.kind === 'bad' || n.kind === 'stop'), bad = wrong.length > 0 || ['unclear', 'hold', 'less', 'late'].includes(it.id), s = steps[0];
+  const moved = d.work.filter((w) => w.steps.length > (from[w.id] ?? 0)), steps = moved.flatMap((w) => w.steps.slice(from[w.id] ?? 0)), fresh = d.news.slice(news), wrong = fresh.filter((n) => n.kind === 'bad' || n.kind === 'stop'), bad = wrong.length > 0 || ['unclear', 'hold', 'less', 'late'].includes(it.id), s = steps[0];
   const text = !wrong.length && it.id === 'day' ? `${it.detail}.` : wrong.length ? wrong.map((n) => n.text).join(' ') : s ? `${s.text}. ${s.detail}`.replace(/\.\. /, '. ').trim() : fresh.map((n) => n.text).join(' ') || it.detail;
-  return { title: it.label, bad, text, ...(it.id !== 'late' && s && s.who !== 'Person' ? { agent: s.who, job: JOB[it.id] ?? '' } : {}) };
+  return { title: it.label, bad, text, work: moved[0]?.id ?? '', ...(it.id !== 'late' && s && s.who !== 'Person' ? { agent: s.who } : {}) };
 }
-const JOB: Record<string, string> = { mail: 'Reads the email. Then the Shortage agent looks if a line will stop.', unclear: 'Asks again. Nothing is counted until there is an amount and a day.', again: 'It knows this email already. Nothing changes.', day: 'Notes what has come and what has left. Then the Shortage agent counts every material again.', erp: 'It wrote the entry number into the case.', accept: 'It noted the promised day and follows the goods.', less: 'Notes what is missing. Then the Shortage agent counts again.', hold: 'Takes the goods out of the count. Then the Shortage agent counts again.' };
 /** What the reply of a supplier means, compared with what was ordered. */
 function late(d: Desk, w: Work, a: Ask): Partial<Hit> {
   const p = partOf(d.world, w.part), l = a.answer?.lots ?? [], first = l[0], rest = l.slice(1), sum = rest.reduce((x, y) => x + y.qty, 0), name = p.name.toLowerCase(); if (!first) return {};

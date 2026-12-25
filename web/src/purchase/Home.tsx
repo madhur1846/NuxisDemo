@@ -1,5 +1,4 @@
 // The first page: the work list. One row is one case: what happened, who has to move now, and what comes then.
-import { Fragment } from 'react';
 import type { Work } from '../../../shared/purchase.ts';
 import { useApp } from '../api.ts';
 import { Icon } from '../ui.tsx';
@@ -7,8 +6,7 @@ import { Chat, atRisk, caseHref, d1, dangerDays, dayName, nameOf, stand, useP } 
 import { PlayBox } from './Purchase.tsx';
 import { OrderList, Steps } from './WorkPage.tsx';
 import { Checked } from './Story.tsx';
-import { TEAM } from '../../../shared/team.ts';
-import { By, agentHref } from './Team.tsx';
+import { By } from './Team.tsx';
 
 const RANK: Record<Work['status'], number> = { needs_you: 0, working: 1, new: 1, waiting: 2, watching: 3, done: 4 };
 const ICON: Record<Work['kind'], string> = { rescue: 'live', confirm: 'phone', orders: 'orders', replace: 'back2' };
@@ -16,33 +14,29 @@ export const Simulated = () => <span className="px-sim" title="Real sums on samp
 
 export function Home() {
   const p = useP(), { me } = useApp(), open = p.work.filter((w) => w.status !== 'done').sort((a, b) => RANK[a.status] - RANK[b.status] || b.opened.localeCompare(a.opened)), done = p.work.filter((w) => w.status === 'done').sort((a, b) => b.closed.localeCompare(a.closed)), yes = open.filter((w) => w.status === 'needs_you'), rest = open.filter((w) => w.status !== 'needs_you');
-  const started = p.hit ? open.concat(done).filter((w) => w.steps.length > (p.hit!.from[w.id] ?? 0)).map((w) => w.id) : [];
-  const line = yes.length ? `${yes.length} case${yes.length > 1 ? 's need' : ' needs'} a yes${yes.every((w) => w.approver === me.id) ? ' from you' : ''}.` : p.busy ? 'The agents are working on a case.' : 'Nothing needs you now.';
+  const held = p.hit?.held ? p.hit : null, alone = held?.bad && !open.some((w) => w.id === held.work) ? held : null;
+  const line = yes.length ? `${yes.length} case${yes.length > 1 ? 's need' : ' needs'} a yes${yes.every((w) => w.approver === me.id) ? ' from you' : ''}.` : held ? 'The agents have not started.' : p.busy ? 'The agents are working on a case.' : 'Nothing needs you now.';
   return <>
     <div className="hd"><div><h1>AI Purchase Executive<Simulated /></h1><p className="px-now">{p.on && p.busy && <i className="sp1" />}<b>{dayName(p.day)}, {d1(p.day)}, {p.at}</b><span>{line}</span></p></div></div>
-    <Queue groups={[['Needs a yes', yes], ['Open', rest], ['Closed', done.slice(0, 6)]]} started={started} />
+    {alone && <a className="card px-alone" href="#/p/live"><i>!</i><p><b>{alone.title}</b><span>{alone.text}</span></p><p><span className="s wait">Not started</span><Small role={alone.agent} /></p></a>}
+    <Queue groups={[['Needs a yes', yes], ['Open', rest], ['Closed', done.slice(0, 6)]]} />
     <section className="px-sec px-gap"><h2>Do the production lines keep running?</h2><Factory /></section>
   </>;
 }
 
 /** The same rows on every page that lists cases. */
-export function Queue({ groups, empty, started = [] }: { groups: [string, Work[]][]; empty?: string; /** Cases that the last simulation has moved. */ started?: string[] }) {
-  const p = useP(), { state } = useApp(), show = groups.filter(([, l]) => l.length);
+/** The small name of the agent whose turn it is, or who did the last step, on a case that the last simulation has moved. */
+const Small = ({ role }: { role: string }) => <small className="px-ag">{role}</small>;
+export function Queue({ groups, empty }: { groups: [string, Work[]][]; empty?: string }) {
+  const p = useP(), { state } = useApp(), h = p.hit, show = groups.filter(([, l]) => l.length);
   if (!show.length) return <p className="card none">{empty ?? 'Nothing here.'}</p>;
   return <div className="tw card"><table className="t rows px-queue">
     <colgroup><col style={{ width: '24%' }} /><col style={{ width: '27%' }} /><col style={{ width: '15%' }} /><col /><col style={{ width: 172 }} /></colgroup>
     <thead><tr><th>Case</th><th>What happened</th><th>Waits for</th><th>Next step</th><th>Status</th></tr></thead>
-    {show.map(([name, l]) => <tbody key={name}>{groups.length > 1 && <tr className="px-g"><th colSpan={5}>{name}</th></tr>}{l.map((w) => { const s = stand(p, w, state.people); const hit = started.includes(w.id); return <Fragment key={w.id}><tr className={`${w.status === 'done' ? 'off' : ''}${hit ? ' hit' : ''}`} onClick={() => { location.hash = caseHref(w.id); }}>
+    {show.map(([name, l]) => <tbody key={name}>{groups.length > 1 && <tr className="px-g"><th colSpan={5}>{name}</th></tr>}{l.map((w) => { const s = stand(p, w, state.people); const mine = h ? w.steps.slice(h.from[w.id] ?? 0) : [], hit = mine.length > 0 || (!!h && h.work === w.id), role = h?.held && h.work === w.id ? h.agent : mine.findLast((x) => x.who !== 'Person')?.who; return <tr key={w.id} className={`${w.status === 'done' ? 'off' : ''}${hit ? ' hit' : ''}`} onClick={() => { location.hash = caseHref(w.id); }}>
       <td><i><Icon name={ICON[w.kind]} size={17} /></i><a href={caseHref(w.id)} onClick={(e) => e.stopPropagation()}>{w.title}</a><small>{[w.po || w.orders[0]?.po, w.supplier || (w.kind === 'orders' ? 'Daily order list' : '')].filter(Boolean).join(', ') || `Plant ${w.plant}`}</small></td>
-      <td>{s.what}</td><td className={w.status === 'needs_you' ? 'px-b' : ''}>{s.waits}</td><td>{['working', 'new'].includes(w.status) && p.on && <i className="sp1" />}{s.next}</td><td><span className={`s ${s.cls}`}>{s.text}</span></td></tr>{hit && <tr className="px-team"><td colSpan={5}><Started w={w} /></td></tr>}</Fragment>; })}</tbody>)}
+      <td>{s.what}</td><td className={w.status === 'needs_you' ? 'px-b' : ''}>{s.waits}</td><td>{['working', 'new'].includes(w.status) && p.on && <i className="sp1" />}{s.next}</td><td><span className={`s ${s.cls}`}>{s.text}</span>{hit && role && <Small role={role} />}</td></tr>; })}</tbody>)}
   </table></div>;
-}
-
-/** The agents that the last simulation has started on this case, in the order in which they began, each with its newest step. */
-function Started({ w }: { w: Work }) {
-  const p = useP(), fresh = w.steps.slice(p.hit!.from[w.id] ?? 0), roles = [...new Set(fresh.map((s) => s.who))].filter((r) => r !== 'Person');
-  return <div><span>Started by the simulation</span><ol>{roles.map((r) => { const m = TEAM.find((x) => x.role === r)!, now = p.team.find((t) => t.role === r), works = now?.state === 'works' && now.work === w.id && ['working', 'new', 'waiting'].includes(w.status), last = fresh.findLast((s) => s.who === r)!;
-    return <li key={r} className={works ? 'on' : ''}><a href={agentHref(m.key)}><i><Icon name={m.icon} size={15} /></i><b>{r}<em>{works ? <><i className="sp1" />Working</> : <><Icon name="check" size={13} />Done</>}</em></b><small>{last.text}</small></a></li>; })}</ol></div>;
 }
 
 /** The lines for the next days in small. It answers one question: does the factory keep running? */

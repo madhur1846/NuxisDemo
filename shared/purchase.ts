@@ -102,8 +102,8 @@ export interface Msg { id: number; work: string; with: string; person: string; s
 export interface Happened { day: string; at: string; kind: 'good' | 'bad' | 'plain' | 'stop'; text: string; work: string }
 /** Something from outside that has not happened yet. In the demo a person lets it in. */
 export interface Outside { id: string; label: string; detail: string }
-/** What a simulation has just done: the problem in plain words, and the agent that starts because of it. */
-export interface Hit { title: string; bad: boolean; text: string; /** The email that came, if one came. */ mail: { from: string; text: string } | null; agent: Role; job: string; /** The number of steps of each case before it. Everything after that was started by it. */ from: Record<string, number>; /** The agents wait until a person has read it. */ held: boolean }
+/** What a simulation has just done: the problem in plain words, and the agent whose turn it is because of it. */
+export interface Hit { title: string; bad: boolean; text: string; agent: Role; /** The case it hits, if there is one already. */ work: string; /** The number of steps of each case before it. Everything after that was started by it. */ from: Record<string, number>; /** The agents have not begun with it. A person starts them. */ held: boolean }
 export interface Buyer { name: string; note: string; plants: Record<string, { name: string; entity: string; gstin: string }> }
 export interface PState {
   company: Buyer; /** What the demo control offers now. */ outside: { next: Outside | null; other: Outside[] }; /** The last simulation. */ hit?: Hit | null;

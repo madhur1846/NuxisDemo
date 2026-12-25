@@ -46,6 +46,8 @@ const daysOf = (n: number, iso: string) => `${num(n)} short on ${d1(iso)}`;
 /** Where a case stands: what happened, who has to move now, and what comes then. Every page takes it from here, so no two pages can say different things. */
 export function stand(p: PState, w: Work, people: { id: string; name: string }[]): { what: string; waits: string; next: string; text: string; cls: string } {
   const unit = unitOf(p, w.part), who = people.find((x) => x.id === w.approver)?.name ?? '', last = w.steps.at(-1)?.text ?? '', s = caseStatus(w), base = { text: s.text, cls: s.cls }, buy = w.ways[w.pick]?.chosen.find((c) => c.kind === 'other_source');
+  // A simulation has hit this case, and nobody has started the agents yet.
+  if (p.hit?.held && p.hit.bad && p.hit.work === w.id) return { what: p.hit.title, waits: 'You', next: 'Start the Live agent', text: 'Not started', cls: 'wait' };
   const gap = (() => { const l = w.before; if (!l || l.stop < 0) return ''; const red = l.days.map((d, i) => ({ d, b: l.balance[i], n: l.need[i] })).filter((x) => x.b < -0.005 && x.n > 0), end = red.at(-1); return red.length > 1 ? `${daysOf(-red[0].b, red[0].d).replace(' short', ` ${unit} short`)}, ${num(-end!.b)} ${unit} by ${d1(end!.d)}` : red.length ? daysOf(-red[0].b, red[0].d).replace(' short', ` ${unit} short`) : ''; })();
   if (w.status === 'done') return { ...base, what: w.headline, waits: 'Nobody', next: `Closed on ${d1(w.closed)}`, text: 'Closed' };
   if (w.status === 'needs_you') return { ...base, what: gap || w.headline, waits: who, next: buy ? `Order ${num(buy.qty)} ${unit} from ${buy.supplier}` : w.kind === 'orders' ? 'Send the orders' : 'Carry out the plan' };

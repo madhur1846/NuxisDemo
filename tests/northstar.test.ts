@@ -90,7 +90,7 @@ test('the demo control offers only what can really happen next', () => {
 
 test('a simulation says what the problem is and which agent starts, and with hold the agents wait', () => {
   const from = Object.fromEntries(d.work.map((w) => [w.id, w.steps.length])), h = letIn('mail', 'arun', d, true), w = tape(), n = w.steps.length;
-  assert.equal(h.bad, true); assert.equal(h.title, '3,000 m of foam tape 0.8 mm come late'); assert.match(h.text, /ordered 6,000 m from Meridian Tapes\. Only 3,000 m leave today\. The other 3,000 m leave on 2 Jan/); assert.match(h.mail!.text, /coating machine/);
+  assert.equal(h.bad, true); assert.equal(h.title, '3,000 m of foam tape 0.8 mm come late'); assert.match(h.text, /ordered 6,000 m from Meridian Tapes\. Only 3,000 m leave today\. The other 3,000 m leave on 2 Jan/); assert.equal(h.work, w.id); assert.match(answerPurchase('What is the problem?', { user: 'arun' }, d).text, /come late[\s\S]*not counted yet/);
   assert.equal(h.agent, 'Follow-up agent'); assert.deepEqual(h.from, from); assert.equal(h.held, true); assert.equal(d.on, false); assert.equal(n, from[w.id] + 1);
   d.on = true; settle(); assert.deepEqual([...new Set(tape().steps.slice(h.from[w.id]).map((s) => s.who))], ['Follow-up agent', 'Shortage agent', 'Ordering agent']);
   approve(); settle(); const erp = letIn('erp', 'arun', d, true); assert.deepEqual([erp.bad, erp.held, erp.agent], [false, false, 'Ordering agent']);

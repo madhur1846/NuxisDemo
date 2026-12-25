@@ -21,25 +21,31 @@ const STAY: Partial<Record<Act, number>> = { orders: 6500, email: 8000, line: 85
 
 const NONE: Way_ = { chosen: [], cost: 0, buy: 0, covers: false, left: 0, balance: [] };
 /** The shortage this page tells: the one that is open, or the last one that was closed. */
-const pick = (p: PState) => { const l = p.work.filter((w) => w.kind === 'rescue'); return l.find((w) => !['done'].includes(w.status)) ?? p.work.find((w) => w.kind === 'confirm' && w.status === 'waiting' && !!w.asks.some((a) => a.held)) ?? l.at(-1); };
+const pick = (p: PState) => { const l = p.work.filter((w) => w.kind === 'rescue'); return l.find((w) => !['done', 'watching'].includes(w.status)) ?? l.find((w) => w.status !== 'done') ?? p.work.find((w) => w.kind === 'confirm' && w.status === 'waiting' && !!w.asks.some((a) => a.held)) ?? l.at(-1); };
 const asked = (p: PState, w: Work): Msg[] => { const to = new Set(w.asks.filter((a) => a.what !== 'supply').map((a) => a.to)), l = p.messages.filter((m) => m.work === w.id && to.has(m.with)), cut = l.find((m) => m.side === 'us' && m.text.includes('Please find our order'))?.id ?? Infinity; return l.filter((m) => m.id < cut); };
 
 /* Where the telling is. It stays when somebody looks at another page and comes back. */
 interface Place { id: string; at: number; said: number; on: boolean; read?: boolean }
 let place: Place = { id: '', at: 0, said: 0, on: false };
+/** The start was pressed for a new problem: the case that opens now is told from the beginning. */
+let begin = false;
+/** The start was pressed, and the server has not answered yet. */
+let pressed = false;
 /** Whether the telling on this page has already come to the plan. Ask AI does not suggest questions about it before. */
 export const planTold = (id: string) => !location.hash.startsWith('#/p/live') || place.id !== id || place.at >= ACTS.indexOf('ways');
 
 export function Live({ asking, show }: { /** Ask AI is open. */ asking: boolean; /** The part a link asks for. */ show: string }) {
-  const p = useP(), { me, state, run, setMe } = useApp(), [, draw] = useState(0), w = pick(p), fresh = p.outside.next?.id === 'mail';
+  const p = useP(), { me, state, run, say, setMe } = useApp(), [, draw] = useState(0), w = pick(p), waits = !!p.hit?.held, trouble = waits && p.hit!.bad, fresh = p.outside.next?.id === 'mail';
   const [look, setLook] = useState<{ act: Act; step?: number } | null>(null), here = useRef<HTMLLIElement>(null), left = useRef<HTMLDivElement>(null);
   const set = (x: Partial<Place>) => { place = { ...place, ...x }; draw((n) => n + 1); };
   const talks = w ? asked(p, w) : [], bought = !!w?.trail.some((t) => t.kind === 'order'), moved = !!w && !bought && w.steps.some((s) => s.text === 'Production plan changed'), settled = !!w && !['ask', 'found', 'solve'].includes(w.phase);
   const has = (a: Act): boolean => !!w && ({ orders: true, email: !!replyOf(p, w), line: !!w.first && !!w.before, ask: talks.length > 0, ways: w.options.length > 0 && settled, check: !!w.checks && settled && !['agree', 'check'].includes(w.phase), decide: w.status === 'needs_you' || !!w.approved_by, send: bought || moved, goods: w.trail.some((t) => t.kind === 'accepted') })[a];
   let last = 0; ACTS.forEach((a, i) => { if (has(a)) last = i; });
+  if (w && begin && place.id !== w.id) { begin = false; place = { id: w.id, at: 0, said: 0, on: true, read: true }; }
+  if (!waits) pressed = false; else if (place.on && !pressed) place.on = false; // a simulation ran while this page was closed
   if (w && (place.id !== w.id || (fresh && place.at > 0 && !place.on))) place = { id: w.id, at: fresh ? 0 : last, said: fresh ? 0 : 9999, on: false, read: !fresh };
   const at = Math.min(place.at, last), act = ACTS[at], heard = place.said >= talks.length, next = ACTS.findIndex((a, i) => i > at && has(a)), done = !!w && (w.status === 'done' || (moved && !w.follows.length)) && at === last, outside = p.outside.next?.id;
-  const on = place.on && !done, shown = look?.act ?? act, still = !on || !!look, before = fresh && !place.on;
+  const on = place.on && !done, shown = look?.act ?? act, still = !on || !!look, before = (fresh || trouble) && !place.on;
 
   // The talks come one message after the other.
   useEffect(() => { if (!on || act !== 'ask' || heard) return; const t = setTimeout(() => set({ said: place.said + 1 }), talks[place.said]?.side === 'them' ? 1700 : 1000); return () => clearTimeout(t); }, [on, act, place.said, talks.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -60,6 +66,9 @@ export function Live({ asking, show }: { /** Ask AI is open. */ asking: boolean;
   useEffect(() => { if (open && place.at > turn) set({ at: turn }); if (was.current && !open && place.at === turn) set({ on: true }); was.current = open; }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (on && !look) here.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [on, act, look]);
 
+  // A new problem that stops no line opens no case.
+  useEffect(() => { if (begin && !waits && !p.busy) { begin = false; say('The agents have counted again. No line stops because of this. What is left to do is in the work list.'); } }, [waits, p.busy]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // While somebody asks, the flow waits. It goes on when the panel is closed.
   const held = useRef(false);
   useEffect(() => { if (asking && place.on) { held.current = true; set({ on: false }); } if (!asking && held.current) { held.current = false; setLook(null); set({ on: true }); } }, [asking]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -70,14 +79,20 @@ export function Live({ asking, show }: { /** Ask AI is open. */ asking: boolean;
   useEffect(() => { left.current?.scrollTo({ top: on && !look && shown === 'ask' ? left.current.scrollHeight : 0, behavior: shown === 'ask' && on ? 'smooth' : 'auto' }); }, [shown, look?.step, on ? place.said : 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!w) return <div className="lx"><header><h1>Live agent</h1></header><p className="empty">Nothing to do. No material is short.</p></div>;
-  const start = async () => { setLook(null); held.current = false; if (!fresh && done) { if (!(await run(() => post('p/reset')))) return; const head = state.people.find((x) => x.decides.includes('orders')); if (head) setMe(head.id); set({ id: w.id, at: 0, said: 0, on: true, read: false }); return; } set({ on: true }); };
-  const text = told(p, w), boss = state.people.find((x) => x.id === w.approver), step = look?.step !== undefined ? w.steps[look.step] : undefined, role = step && step.who !== 'Person' ? step.who : shown === 'send' && moved ? 'Shortage agent' : WHO[shown], m = member(role);
+  const start = async () => {
+    setLook(null); held.current = false;
+    // A simulation has changed something. The agents begin with it now. A new problem is told from its beginning.
+    if (waits) { pressed = true; begin = trouble && !p.hit!.work; if (!(await run(() => post('p/run', { on: true, user: me.id })))) { pressed = begin = false; return; } if (!begin) set(trouble ? { at: 0, said: 0, on: true, read: false } : { on: true }); return; }
+    if (!fresh && done) { if (!(await run(() => post('p/reset')))) return; const head = state.people.find((x) => x.decides.includes('orders')); if (head) setMe(head.id); set({ id: w.id, at: 0, said: 0, on: true, read: false }); return; }
+    set({ on: true });
+  };
+  const text = told(p, w), boss = state.people.find((x) => x.id === w.approver), step = look?.step !== undefined ? w.steps[look.step] : undefined, role = before && trouble ? p.hit!.agent : step && step.who !== 'Person' ? step.who : shown === 'send' && moved ? 'Shortage agent' : WHO[shown], m = member(role);
   const you = act === 'decide' && open && !look;
   return <div className={`lx${on ? ' on' : ''}`}>
-    <header><h1>Live agent</h1><Simulated /><span className="so">{dayName(p.day)}, {d1(p.day)}</span><div className="ac">{done && <span className="gn"><Icon name="check" size={16} />Finished</span>}{you ? <span className="so">Waits for you</span> : on ? (<button className="b" onClick={() => set({ on: false })}>Pause</button>) : <button className="b p" onClick={start}>{done ? 'Start from the beginning' : at > 0 || place.on ? 'Go on' : 'Start the agent'}</button>}</div></header>
+    <header><h1>Live agent</h1><Simulated /><span className="so">{dayName(p.day)}, {d1(p.day)}</span><div className="ac">{done && !waits && <span className="gn"><Icon name="check" size={16} />Finished</span>}{you ? <span className="so">Waits for you</span> : on ? (<button className="b" onClick={() => set({ on: false })}>Pause</button>) : <button className="b p" onClick={start}>{trouble ? 'Start the agent' : waits ? 'Go on' : done ? 'Start from the beginning' : at > 0 || place.on ? 'Go on' : 'Start the agent'}</button>}</div></header>
     <div className="lx-l" ref={left}>
-      <div className="lx-who"><i className={role === 'You' ? 'you' : ''}><Icon name={m?.icon ?? 'people'} size={18} /></i><div><b>{role === 'You' ? boss?.name ?? 'You' : role}</b><small>{step ? 'What it did exactly' : text[shown].job}</small></div>{!step && on && !look && !you && <i className="sp1" />}</div>
-      <div className={`lx-s${still ? ' still' : ''}${before ? ' pre' : ''}`} key={`${shown}-${look?.step ?? ''}`}>{step ? <StepView w={w} s={step} /> : <Scene act={shown} w={w} talks={still && has('ways') ? talks : talks.slice(0, place.said)} all={talks} />}</div>
+      <div className="lx-who"><i className={role === 'You' ? 'you' : ''}><Icon name={m?.icon ?? 'people'} size={18} /></i><div><b>{role === 'You' ? boss?.name ?? 'You' : role}</b><small>{before && trouble ? 'Has not started yet' : step ? 'What it did exactly' : text[shown].job}</small></div>{!step && on && !look && !you && <i className="sp1" />}</div>
+      <div className={`lx-s${still ? ' still' : ''}${before ? ' pre' : ''}`} key={`${shown}-${look?.step ?? ''}`}>{before && trouble ? <div className="lx-new"><span className="s needs">New problem</span><p className="px-big">{p.hit!.title}</p><p>{p.hit!.text}</p><p className="so">Press “Start the agent” to see what the agents do about it.</p></div> : step ? <StepView w={w} s={step} /> : <Scene act={shown} w={w} talks={still && has('ways') ? talks : talks.slice(0, place.said)} all={talks} />}</div>
       {step && <button className="lk lx-b" onClick={() => setLook({ act: look!.act })}>Back</button>}
     </div>
     <aside className="lx-r"><h2>AI Purchase Executive</h2><p className="so">It gives the work to its agents, one after the other.</p>

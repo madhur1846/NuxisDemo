@@ -54,6 +54,7 @@ const Q = {
 
 function problem(d: Desk, w: Work): ChatMessage {
   const l = shortage(w), unit = unitOf(d, w.part);
+  if (d.hit?.held && d.hit.bad) return say(`${d.hit.title}. ${d.hit.text}\n\nI have not counted yet what this does to production. I begin when you start me on the Live agent page.`, see(d, w, 'orders', 'See the customer orders'));
   if (!l || l.stop < 0) return heldAsk(w) ? say(`No problem is known yet, but one order is open: ${w.po} for ${nameOf(d, w.part).toLowerCase()}. ${w.supplier || 'The supplier'} has not confirmed it.\n\nI asked them. As soon as the answer is here, I count if the material is enough.`, see(d, w, 'orders', 'See the customer orders')) : say(`${w.title}. ${w.headline}.`, see(d, w, 'orders', 'See the customer orders'));
   const p = l.pieces[0];
   return say(`${w.status === 'done' ? 'This one is solved. It was like this:\n\n' : ''}${nameOf(d, w.part)} runs out. ${l.short < 0.5 ? '' : `${num(l.short)} ${unit} are missing, and `}${lineOf(d, w)} would stop on ${short(l.days[l.stop])}.\n\nThen ${p ? `${num(p.qty)} ${d.world.products.find((x) => x.code === p.product)?.name}` : 'the goods'} for ${customers(d, l)} are late. That is ${inr(l.heldUp)} of sales.${w.supplier ? `\n\nThe reason: ${w.supplier} does not deliver all of ${w.po} on time.` : ''}`, see(d, w, 'line', 'See what stops'), see(d, w, 'email', 'See the email'));
