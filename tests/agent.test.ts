@@ -158,7 +158,7 @@ test('the agent says what it understood, and acts only after a yes', async () =>
   await until(settled);
   const calls = seen.length, id = item('PRP-1').id;
   await assert.rejects(guide(id, 'meera', 'hold it', false), /for Rohan/);
-  assert.match((await guide(id, 'rohan', 'make it nice', false)).question, /not sure/);
+  assert.match((await guide(id, 'rohan', 'make it nice', false)).question, /did not understand/);
   assert.throws(() => decidePlan(id, 'rohan', true), /no plan/);
 
   let plan = await guide(id, 'rohan', 'Ask Quality first if the 20 kg can be used', false);

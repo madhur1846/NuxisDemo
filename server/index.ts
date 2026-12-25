@@ -104,8 +104,8 @@ app.post('/api/ask', async (req, res) => {
 });
 
 app.post('/api/guide', async (req, res) => {
-  const b = body(z.object({ id: z.string(), user: z.string(), note: z.string().trim().min(3).max(600), live: z.boolean().default(false) }), req);
-  try { res.json(await guide(b.id, b.user, b.note, b.live && canGoLive())); }
+  const b = body(z.object({ id: z.string(), user: z.string(), note: z.string().trim().min(3).max(600), live: z.boolean().default(false), only: z.number().int().nullable().default(null) }), req);
+  try { res.json(await guide(b.id, b.user, b.note, b.live && canGoLive(), b.only)); }
   catch (e) { if (e instanceof NotAllowed) throw e; throw new NotAllowed(explain(e, liveModel())); }
 });
 app.post('/api/guide/decide', (req, res) => {

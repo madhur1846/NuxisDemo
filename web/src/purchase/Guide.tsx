@@ -64,6 +64,9 @@ function Choose({ w, go }: { w: Work; go: (x: Picked) => void }) {
     <button type="button" className="b" disabled={!text} onClick={() => go({ choices: c, text: text[0].toUpperCase() + text.slice(1) })}>Show me</button></div>;
 }
 
+/** Next to every approve button: leads to the line below where a person writes what should be different. */
+export const Tell = () => <button type="button" className="b" onClick={(e) => { const all = [...document.querySelectorAll<HTMLElement>('.px-tell input[aria-label="Tell the agent"]')], at = e.currentTarget.getBoundingClientRect().top, box = all.find((x) => x.getBoundingClientRect().top > at) ?? all[0]; box?.scrollIntoView({ block: 'center', behavior: 'smooth' }); box?.focus({ preventScroll: true }); }}><Icon name="talk" />Tell the agent</button>;
+
 /** The open line at the bottom of every scene. */
 export function GuideBar({ w, spot }: { w: Work; spot: Spot }) {
   const p = useP(), { me, state } = useApp(), [note, setNote] = useState(''), [ask, setAsk] = useState(''), [set, setSet] = useState<Picked | null>(null), other = whoElse(w, me.id, state.people);

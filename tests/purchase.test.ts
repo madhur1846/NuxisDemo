@@ -199,6 +199,7 @@ test('own plan: what is not understood or not possible is said, never guessed', 
   const { ft, list } = ready(), ask = async (t: string, w = ft) => tell(w.id, w.approver, t);
   assert.match((await ask('hmm achha theek')).question, /simple sentences/); assert.match((await ask('rate kam karwao')).question, /cannot negotiate/);
   assert.throws(() => G.decideGuide(ft.id, ft.approver, true), /nothing to decide/);
+  assert.match((await ask('Not more than 10,000 extra')).understood.join(), /at most ₹10,000 extra/);
   const cheap = await ask('at most 100 rupees'); assert.ok(cheap.way!.cost <= 100); assert.equal(cheap.way!.covers, false); assert.ok(cheap.then, 'a plan that does not cover needs the CFO');
   const half = await ask('Buy only 2000 m from Tapewell and paint the wall blue'); assert.ok(half.question || half.missed.length, 'the part it did not understand is shown');
   const o = await ask('UV ink only 60 kg and aluminium sheet skip', list), n = list.orders.length; assert.equal(o.lines.length, 2);

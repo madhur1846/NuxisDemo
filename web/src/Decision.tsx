@@ -30,19 +30,21 @@ export function Decision({ item, owner }: { item: ItemDetail; owner?: { id: stri
   const set = (id: number, patch: object) => setEdits((e) => ({ ...e, [id]: { ...e[id], ...patch } }));
   const go = async (fn: () => Promise<unknown>, text: string) => { setBusy(true); await run(fn, text); setBusy(false); };
   const own = open.filter((a) => linesOf(item, a).length), many = own.length > 4, shown = many ? open.filter((a) => !own.includes(a)) : open, listed = many ? done.filter((a) => !linesOf(item, a).length) : done;
-  const count = open.filter((a) => !edits[a.id]?.skip).length;
+  // A step that waits because a person said so is not approved together with the others.
+  const ready = open.some((a) => !a.held) ? open.filter((a) => !a.held) : open, count = ready.filter((a) => !edits[a.id]?.skip).length;
   return (
     <>
       {open.length > 0 && <div className="fx">
         <h2>What the agent wants to do</h2>
-        {many && <p className="so">Each line above has its own step. Open a line to read its message and approve it alone, or approve all {open.length} here.</p>}
+        {many && <p className="so">Each line above has its own step. Open a line to read its message and approve it alone, or approve all {ready.length} here.</p>}
         {shown.map((a) => <div className="act" key={a.id}>
-          <div className="h"><label className="cb"><input type="checkbox" checked={!edits[a.id]?.skip} disabled={!mine} onChange={(e) => set(a.id, { skip: !e.target.checked })} /><b>{a.title}</b></label>{a.amount > 0 && <span className="n">{inr(a.amount)}</span>}</div>
+          <div className="h"><label className="cb"><input type="checkbox" checked={ready.includes(a) && !edits[a.id]?.skip} disabled={!mine || !ready.includes(a)} onChange={(e) => set(a.id, { skip: !e.target.checked })} /><b>{a.title}</b></label>{a.amount > 0 && <span className="n">{inr(a.amount)}</span>}</div>
+          {a.held && <p className="for">Waits. You said: “{a.held}”</p>}
           {item.finding!.lines.length > 1 && <For item={item} action={a} />}
           {a.body && <details><summary>Read the message{a.to ? ` to ${a.to}` : ''}</summary><Letter action={a} edit={edits[a.id] ?? {}} mine={mine} set={(p) => set(a.id, p)} /></details>}
         </div>)}
         {back ? <div style={{ marginTop: 10 }}><label className="fl">What should the agent check again?<textarea autoFocus rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: ask Planning first, the January schedule may change again." /></label><div className="ac"><button className="b p" disabled={busy || note.trim().length < 3} onClick={() => go(() => post('send-back', { id: item.id, user: me.id, note }), 'Sent back to the agent')}>Send back</button><button className="b" onClick={() => setBack(false)}>Cancel</button></div></div>
-          : <div className="ac">{mine ? <><button className="b p" disabled={busy || !count} onClick={() => go(() => post('approve', { id: item.id, user: me.id, edits }), 'Approved. The agent has done it.')}>{count === open.length ? (open.length > 1 ? `Approve all ${count}` : 'Approve') : `Approve ${count} of ${open.length}`}</button><button className="b" disabled={busy} onClick={() => setGuiding(true)}><Icon name="guide" />Guide the agent</button><button className="b" disabled={busy} onClick={() => setBack(true)}>Send back</button></> : owner && <small>Only {owner.name}, {owner.role}, can approve this.</small>}</div>}
+          : <div className="ac">{mine ? <><button className="b p" disabled={busy || !count} onClick={() => go(() => post('approve', { id: item.id, user: me.id, edits }), 'Approved. The agent has done it.')}>{count === ready.length ? (ready.length > 1 ? `Approve all ${count}` : 'Approve') : `Approve ${count} of ${ready.length}`}</button><button className="b" disabled={busy} onClick={() => setGuiding(true)}><Icon name="talk" />Tell the agent</button><button className="b" disabled={busy} onClick={() => setBack(true)}>Send back</button></> : owner && <small>Only {owner.name}, {owner.role}, can approve this.</small>}</div>}
         {guiding && <Guide item={item} close={() => setGuiding(false)} />}
       </div>}
       {item.status === 'sent_back' && item.note && <div className="nt am">Sent back with this note: “{item.note}”. To let the agent work on it again, press “Check live”.</div>}

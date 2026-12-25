@@ -50,15 +50,18 @@ export const listItems = () => db.prepare(`SELECT ${ITEM_COLUMNS}, CASE WHEN job
 });
 export const hasItem = (id: string) => !!db.prepare('SELECT 1 FROM items WHERE id = ?').get(id);
 
+/** Steps that wait because a person said so, with the words of that person. */
+export const heldKey = (id: string) => `held:${id}`;
 export function getItem(id: string): ItemDetail | null {
   const row = db.prepare('SELECT * FROM items WHERE id = ?').get(id) as Raw | undefined;
   if (!row) return null;
+  const waits = getSetting<Record<string, string>>(heldKey(id), {});
   return {
     ...(plain(row) as Item),
     record: JSON.parse(row.record),
     finding: row.finding ? JSON.parse(row.finding) : null,
     steps: db.prepare('SELECT * FROM steps WHERE item = ? ORDER BY n').all(id).map((s) => ({ ...plain(s as Raw), rows: JSON.parse((s as Raw).rows) }) as unknown as Step),
-    actions: db.prepare('SELECT id, kind, title, amount, recipient AS "to", subject, body, mode, status, by, at FROM actions WHERE item = ? ORDER BY id').all(id).map((a) => plain(a as Raw) as Action),
+    actions: db.prepare('SELECT id, kind, title, amount, recipient AS "to", subject, body, mode, status, by, at FROM actions WHERE item = ? ORDER BY id').all(id).map((a) => { const x = plain(a as Raw) as Action, held = x.status === 'proposed' ? waits[x.id] : ''; return held ? { ...x, held } : x; }),
   };
 }
 
@@ -91,6 +94,12 @@ export const clearProposed = (item: string) => db.prepare(`DELETE FROM actions W
 export const clearActions = (item: string) => db.prepare('DELETE FROM actions WHERE item = ?').run(item);
 export const markAction = (id: number, status: Action['status'], by: string, subject: string, body: string) =>
   db.prepare('UPDATE actions SET status = ?, by = ?, at = ?, subject = ?, body = ? WHERE id = ?').run(status, by, now(), subject, body, id);
+/** A step that a person changed keeps its place, so the line it belongs to still finds it. */
+export function changeAction(item: string, old: Action, a: Pick<Action, 'kind' | 'title' | 'amount' | 'to' | 'subject' | 'body'>) {
+  db.prepare('UPDATE actions SET kind = ?, title = ?, amount = ?, recipient = ?, subject = ?, body = ? WHERE id = ?').run(a.kind, a.title, a.amount, a.to, a.subject, a.body, old.id);
+  const finding = getItem(item)!.finding;
+  if (finding && old.title !== a.title) updateItem(item, { finding: { ...finding, lines: finding.lines.map((l) => (l.does === old.title ? { ...l, does: a.title } : l)) } });
+}
 export const allActions = () =>
   db.prepare('SELECT a.*, i.job, i.party, i.ref FROM actions a JOIN items i ON i.id = a.item').all().map((r) => plain(r as Raw));
 

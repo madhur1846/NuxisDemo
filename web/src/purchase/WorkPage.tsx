@@ -7,7 +7,7 @@ import { KINDS, Status, d1, nameOf, num, partHref, supHref, unitOf, useP } from 
 import { Plain, Simulated } from './Home.tsx';
 import { CasePage, Now } from './CasePage.tsx';
 import { OrderPaper } from './Records.tsx';
-import { Change, GuideBar, useMayGuide } from './Guide.tsx';
+import { Change, GuideBar, Tell, useMayGuide } from './Guide.tsx';
 
 export function WorkPage({ id }: { id: string }) {
   const p = useP(), w = p.work.find((x) => x.id === id);
@@ -24,7 +24,7 @@ export function Approve({ w }: { w: Work }) {
   const { me, state, run, setMe } = useApp(), [busy, setBusy] = useState(false), who = state.people.find((x) => x.id === w.approver);
   if (w.status !== 'needs_you') return w.approved_by ? <em>Approved by {w.approved_by}</em> : null;
   if (w.approver !== me.id) return <em>{who?.name}, {who?.role}, decides this. <button className="lk" onClick={() => who && setMe(who.id)}>Look as {who?.name.split(' ')[0]}</button></em>;
-  return <button className="b p" disabled={busy} onClick={async () => { setBusy(true); await run(() => post('p/approve', { id: w.id, user: me.id }), 'Approved. The agent is doing it.'); setBusy(false); }}>Approve this plan</button>;
+  return <span className="ac"><button className="b p" disabled={busy} onClick={async () => { setBusy(true); await run(() => post('p/approve', { id: w.id, user: me.id }), 'Approved. The agent is doing it.'); setBusy(false); }}>Approve this plan</button><Tell /></span>;
 }
 
 /** What will be done, what it costs, and the buttons for the person who decides. */
@@ -50,6 +50,6 @@ export function OrderList({ w }: { w: Work }) {
   return <section><div className="fx px-orders">
     {part('order').length > 0 && <ul>{rows('order')}</ul>}{part('later').length > 0 && <><h3>Move to a later day</h3><ul>{rows('later')}</ul></>}
     <dl><div><dt>To order</dt><dd>{inr(total)}</dd></div></dl>
-    {open && <div className="ac">{mine ? <button className="b p" disabled={skip.length === w.orders.length} onClick={() => run(() => post('p/approve', { id: w.id, user: me.id, skip }), 'Approved. The orders are going out.')}>{skip.length ? `Approve ${w.orders.length - skip.length} of ${w.orders.length}` : `Approve all ${w.orders.length}`}</button> : <span className="so">{who?.name}, {who?.role}, decides on this. You are looking as {me.name}.</span>}</div>}
+    {open && <div className="ac">{mine ? <><button className="b p" disabled={skip.length === w.orders.length} onClick={() => run(() => post('p/approve', { id: w.id, user: me.id, skip }), 'Approved. The orders are going out.')}>{skip.length ? `Approve ${w.orders.length - skip.length} of ${w.orders.length}` : `Approve all ${w.orders.length}`}</button><Tell /></> : <span className="so">{who?.name}, {who?.role}, decides on this. You are looking as {me.name}.</span>}</div>}
   </div>{open && <GuideBar w={w} spot="orders" />}{paper && <OrderPaper po={paper} close={() => setPaper('')} />}</section>;
 }

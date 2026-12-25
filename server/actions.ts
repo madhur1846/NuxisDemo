@@ -57,7 +57,7 @@ export class NotAllowed extends Error {}
 export function approve(id: string, userId: string, edits: Record<string, { subject?: string; body?: string; skip?: boolean }>, only?: number[]) {
   const item = getItem(id), user = people().find((p) => p.id === userId);
   if (!item || !user) throw new NotAllowed('Item or person not found.');
-  const all = item.actions.filter((a) => a.status === 'proposed'), open = only ? all.filter((a) => only.includes(a.id)) : all;
+  const all = item.actions.filter((a) => a.status === 'proposed'), ready = all.filter((a) => !a.held), open = only ? all.filter((a) => only.includes(a.id)) : ready.length ? ready : all;
   // An item that waits for an answer can still have steps a person may approve.
   if (!['needs_you', 'sent_back'].includes(item.status) && !(item.status === 'waiting' && open.length)) throw new NotAllowed('This item is not waiting for approval.');
   if (item.approver !== user.id) throw new NotAllowed(`This one is for ${people().find((p) => p.id === item.approver)?.name}.`);
@@ -68,7 +68,8 @@ export function approve(id: string, userId: string, edits: Record<string, { subj
     else carryOut(item, a, user.name, e.subject?.slice(0, 300) ?? a.subject, e.body?.slice(0, 5000) ?? a.body);
   }
   // One step at a time: the item stays open until the last step is decided.
-  if (open.length < all.length) return changed(id);
+  const left = all.filter((a) => !open.includes(a));
+  if (left.length) { if (left.every((a) => a.held)) updateItem(id, { status: 'waiting', note: left[0].held }); return changed(id); }
   updateItem(id, { status: 'done', decided_by: user.name });
   audit(user.name, 'Approved', item.ref, item.headline);
   changed(id);

@@ -100,7 +100,7 @@ Replies from Stores are simulated (`data/simulated_replies.json`).
 - **What the agent checked** (on an item): the boxes on top show how much is wrong, open or fine; click one to see only those lines. A click on a line, or on a red or gold place on the paper, opens the page of that line: what is wrong, what we have to prove, only its own proof, and only its own step. The step can be approved there alone. The item closes when the last step is decided.
 - **GST IMS** (Supplier bills only): what the tax team should answer on the GST portal for each bill on hold, Accept, Reject or Keep pending, and why. It is a suggestion. The agent only writes a list (`outbox/ims_list.csv`); it never logs in to the portal.
 - **Ask AI:** answers from the records are free. Harder questions need Qwen or Claude.
-- **Guide the agent** (on an item, beside Approve and Send back): write what it should do. It shows what it understood and what it will do. Nothing happens until you press Approve. Common instructions, in English or Hinglish, are understood without an AI model.
+- **Tell the agent** (beside every Approve button, for a whole item or for one step): write what it should do. It shows what it understood and what it will do. Nothing happens until you press Approve. Common instructions, in English or Hinglish, are understood without an AI model.
 
 `AI_EFFORT` in `.env` sets how hard Claude thinks (`medium` at first). Higher costs more.
 

@@ -28,6 +28,8 @@ export interface Action {
   status: 'proposed' | 'done' | 'skipped';
   by: string;
   at: string;
+  /** What a person said about this step, when it waits because of that. */
+  held?: string;
 }
 
 export interface Step {
@@ -124,8 +126,15 @@ export interface Plan {
   /** Name of the person who has to approve it after this, or empty. */
   then: string;
   by: 'ai' | 'qwen' | 'words';
+  /** What the person should know before saying yes. */
+  warn: string[];
+  /** The one step the person speaks about. Null for the whole item. */
+  only: number | null;
+  /** Why Claude did not read it, when it should have. */
+  offline: string;
 }
-export interface PlanAction { from: number | null; kind: ActionKind; title: string; amount: number; to: string; subject: string; body: string; when: 'now' | 'after_reply'; changed: string }
+/** “open” is a step that only gets corrected text. It still needs its own approval. */
+export interface PlanAction { from: number | null; kind: ActionKind; title: string; amount: number; to: string; subject: string; body: string; when: 'now' | 'after_reply' | 'open'; changed: string }
 
 export interface ChatMessage { who: 'me' | 'agent'; text: string; by?: 'ai' | 'qwen' | 'data'; known?: boolean; items?: { id: string; name: string; /** A page of the AI employee, else the item itself. */ to?: string }[] }
 

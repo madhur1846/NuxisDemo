@@ -81,7 +81,9 @@ export function readWish(note: string, d: World, w: Work, step = ''): Read {
   const parts = whole.replace(/\b(le lo|lo|kharido|mangwao|karo|kar do|badlo|bhejo|banao|hatao|chahiye|lena)\b(?=\s+\S)/g, '$1;').split(/[;!?\n]|\.(?!\d)|,(?!\d)|\b(?:and then|and|but|instead|aur|phir|lekin|magar|then|bas)\b/).map((x) => ` ${x.trim()} `).filter((x) => x.trim().length > 1);
   let last = here?.kind === 'other_source' || here?.kind === 'special' ? here.supplier : '';
   for (const raw of parts) {
-    const money = [...raw.matchAll(/(?:₹|\brs\.?|\brupees?|\binr)\s*(\d[\d,]*(?:\.\d+)?)\s*(lakhs?|lac|k|hazaar|hazar)?|(\d[\d,]*(?:\.\d+)?)\s*(lakhs?|lac)?\s*(?:rupees|rupaye|rs\b|rupaya)/g)].map((m) => Number((m[1] ?? m[3]).replace(/,/g, '')) * (/^la/.test(m[2] ?? m[4] ?? '') ? 1e5 : /^[kh]/.test(m[2] ?? '') ? 1e3 : 1))[0];
+    const money = [...raw.matchAll(/(?:₹|\brs\.?|\brupees?|\binr)\s*(\d[\d,]*(?:\.\d+)?)\s*(lakhs?|lac|k|hazaar|hazar)?|(\d[\d,]*(?:\.\d+)?)\s*(lakhs?|lac)?\s*(?:rupees|rupaye|rs\b|rupaya)/g)].map((m) => Number((m[1] ?? m[3]).replace(/,/g, '')) * (/^la/.test(m[2] ?? m[4] ?? '') ? 1e5 : /^[kh]/.test(m[2] ?? '') ? 1e3 : 1))[0]
+      // “Not more than 10,000 extra”: a limit in front and “extra” behind can only mean money.
+      ?? [raw.match(/\b(?:max|maximum|at most|not more than|no more than|up ?to|within|under|below)\s+(\d[\d,]*)\s*(?:extra|kharch|cost)\b/)].flatMap((m) => (m ? [Number(m[1].replace(/,/g, ''))] : []))[0];
     const t = raw.replace(/\b\d+(\.\d+)?\s*(mm|micron|pockets?)\b/g, ' ').replace(/\bpo-?\s?\d+\b/g, ' '), no = NO.test(t), k = scan(t.replace(/\bplant \d\b/g, ' '), { today: d.day, closed: d.closed_days }), amount = k.tokens.find((x) => x.qty !== undefined)?.qty, share = k.tokens.find((x) => x.share !== undefined && x.share < 1)?.share;
     const named = suppliersIn(t, d), who = named[0] ?? '', before = out.intents.length;
     if (/\bcfo\b|\bmeera\b/.test(t)) add({ do: 'cfo' }, 'Meera Iyer, CFO, should decide on this.');

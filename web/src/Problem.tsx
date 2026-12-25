@@ -5,6 +5,7 @@ import { inOrder, toneOf } from '../../shared/lines.ts';
 import { href, inr, lineHref, post, title, useApp } from './api.ts';
 import { linesOf, marksFor } from './Lines.tsx';
 import { DoneList, Letter, type Edit } from './Decision.tsx';
+import { Guide } from './Guide.tsx';
 import { Icon } from './ui.tsx';
 
 export function Problem({ item, line, now, setNow, name }: { item: ItemDetail; line: number; now?: Mark; setNow: (m: Mark) => void; name: (file: string) => string }) {
@@ -39,15 +40,17 @@ export function Problem({ item, line, now, setNow, name }: { item: ItemDetail; l
 
 /** The one step for this line. It can be approved here, without the others. */
 function Step({ item, action: a, line }: { item: ItemDetail; action: Action; line: number }) {
-  const { state, me, run } = useApp(), [edit, setEdit] = useState<Edit>({}), [busy, setBusy] = useState(false);
+  const { state, me, run } = useApp(), [edit, setEdit] = useState<Edit>({}), [busy, setBusy] = useState(false), [telling, setTelling] = useState(false);
   const owner = state.people.find((p) => p.id === item.approver), mine = owner?.id === me.id, also = linesOf(item, a).filter((x) => x.i !== line);
   const go = async (skip: boolean) => { setBusy(true); await run(() => post('approve', { id: item.id, user: me.id, edits: { [a.id]: { ...edit, skip } }, only: [a.id] }), skip ? 'Left out. Nothing was done.' : 'Approved. The agent has done it.'); setBusy(false); };
   return (
     <div className="fx">
       <div className="h"><b>{a.title}</b>{a.amount > 0 && <span className="n">{inr(a.amount)}</span>}</div>
       {also.length > 0 && <p className="so al2">The same step also settles {also.map(({ l, i }, n) => <span key={i}>{n ? (n === also.length - 1 ? ' and ' : ', ') : ''}<a href={lineHref(item.id, i)}>{l.what}</a></span>)}.</p>}
-      {a.body && <Letter action={a} edit={edit} mine={mine} set={(p) => setEdit((e) => ({ ...e, ...p }))} />}
-      <div className="ac">{mine ? <><button className="b p" disabled={busy} onClick={() => go(false)}>Approve this step</button><button className="b" disabled={busy} onClick={() => go(true)}>Leave it out</button></> : owner && <small>Only {owner.name}, {owner.role}, can approve this.</small>}</div>
+      {a.held && <p className="nt am">This step waits. You told the agent: “{a.held}”. Approve it here when you are ready.</p>}
+      {a.body && <Letter key={a.body} action={a} edit={edit} mine={mine} set={(p) => setEdit((e) => ({ ...e, ...p }))} />}
+      <div className="ac">{mine ? <><button className="b p" disabled={busy} onClick={() => go(false)}>Approve this step</button><button className="b" disabled={busy} onClick={() => go(true)}>Leave it out</button><button className="b" disabled={busy} onClick={() => setTelling(true)}><Icon name="talk" />Tell the agent</button></> : owner && <small>Only {owner.name}, {owner.role}, can approve this.</small>}</div>
+      {telling && <Guide item={item} only={a.id} close={() => setTelling(false)} />}
     </div>
   );
 }
