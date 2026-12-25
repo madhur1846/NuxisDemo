@@ -2,6 +2,7 @@
 // what it was based on, what it changed, and why it was allowed.
 import { useCallback, useEffect, useState } from 'react';
 import type { PState, WStep, Work } from '../../../shared/purchase.ts';
+import { isCheck } from '../../../shared/live.ts';
 import type { AuditRow } from '../../../shared/types.ts';
 import { get, inr, useChanges } from '../api.ts';
 import { Icon, Tabs } from '../ui.tsx';
@@ -24,7 +25,7 @@ function facts(p: PState, l: Line): [string, string][] {
   if (!w) return l.kind === 'person' ? [['Who may do this', `${r.who} has the right in “What it may do”`]] : [];
   if (l.kind === 'person') {
     const checks = w.checks?.list;
-    if (/^Approved$/.test(t)) return [...(way ? [['Extra cost', inr(way.cost)], ['Sales at risk without it', inr(w.before?.heldUp ?? 0)]] as [string, string][] : []), ...(checks ? [['Checked before', `${checks.filter((c) => c.ok).length} of ${checks.length} points right, by the Order check agent`]] as [string, string][] : []), ['Why this person', `${r.who} is the one who decides this case`]];
+    if (/^Approved$/.test(t)) return [...(way ? [['Extra cost', inr(way.cost)], ['Sales at risk without it', inr(w.before?.heldUp ?? 0)]] as [string, string][] : []), ...(checks ? [['Checked before', `${checks.filter((c) => c.ok).length} of ${checks.length} points right, by the Ordering agent`]] as [string, string][] : []), ['Why this person', `${r.who} is the one who decides this case`]];
     return [['What it changed', /^Told/.test(t) ? 'Nothing yet. The agent first shows what would change' : /^Did not/.test(t) ? 'Nothing. The old plan stays' : 'The plan was calculated again with it'], ...(way && /^Approved/.test(t) ? [['The plan now', `${way.chosen.map((c) => `${c.title}${c.qty ? `, ${num(c.qty)} ${unitOf(p, w.part)}` : ''}`).join('. ')}. Extra cost ${inr(way.cost)}`]] as [string, string][] : [])];
   }
   if (/^Order .* sent to/.test(t)) return by(yes ? `The plan ${w.approved_by} approved` : 'The approved plan', `One new order: ${r.more.replace(/\. Not accepted yet\.$/, '')}`, yes ? `${w.approved_by} said yes on ${d1(yes.day)}, ${yes.at}. Without a yes the server refuses an order` : 'Only after a yes');
@@ -35,7 +36,7 @@ function facts(p: PState, l: Line): [string, string][] {
   if (/ answered$| accepted PO/.test(t)) return by('The words of the supplier, shown above', / accepted /.test(t) ? `${po} is now accepted` : `What the case knows: ${r.more}`, 'It may read answers. Only a clear amount and day count');
   if (/runs out|^The ERP shows/.test(t)) return by('Production plan, stock, open orders and what the suppliers wrote', nothing, 'It may read these records');
   if (/^Compared/.test(t)) return by(`${w.options.length} ways, with stock, prices and the promises of the suppliers`, nothing, 'It may make a plan. It may not order');
-  if (member(r.who)?.key === 'check') return by('The plan, added up again from the start', 'Nothing. It can stop a plan, not change it', 'It checks what another agent made');
+  if (isCheck(t)) return by(w.kind === 'orders' ? 'Every line of the order list' : 'The plan of the Shortage agent, added up again from the start', 'Nothing. It only checked', 'It must check before it may ask for a yes');
   if (/for approval$/.test(t)) return by('The plan that was checked', 'The case waits for a person', way ? `An order needs a yes, whatever it costs` : 'A person has to decide');
   if (/\bleft\b|arrived|^Quality /.test(t)) return by('The report of the day, simulated', /^Quality passed/.test(t) ? 'The goods count as stock now' : /arrived in/.test(t) ? 'The goods are here, but Quality has to test them' : 'Where the goods are', 'It follows open orders by itself');
   if (/Told Accounts/.test(t)) return by(`${num(w.orders[0]?.qty ?? 0)} ${unitOf(p, w.part)} that Quality rejected`, `${inr(w.orders[0]?.amount ?? 0)} are held back`, 'It may ask Accounts to hold an amount. It never pays');

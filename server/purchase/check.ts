@@ -1,4 +1,4 @@
-// The Order check agent. It does not use the sums of the Shortage agent: it goes through the days of the changed plan itself.
+// How the Ordering agent checks a plan or an order. It does not use the sums of the Shortage agent: it goes through the days of the changed plan itself.
 import type { NewOrder, Way, Work, World } from '../../shared/purchase.ts';
 import type { Check } from '../../shared/team.ts';
 import { inr } from '../rules.ts';

@@ -24,7 +24,7 @@ import { outsideOf } from './outside.ts';
 import { canGoLive, engine, explain, liveModel, readReplyLive } from '../agent/live.ts';
 
 export const ME = 'AI Purchase Executive';
-const VERSION = 5;
+const VERSION = 6;
 export interface Desk {
   version: number; world: World; first: string; tick: number; clock: number; on: boolean; play: boolean; started: boolean; limit: number;
   work: Work[]; messages: Msg[]; news: Happened[]; saved: number; spent: number; next: { work: number; po: number; msg: number }; checked: string; bought: string;
@@ -303,39 +303,38 @@ export function rescue(d: Desk, w: Work): boolean {
     const t = talk(d, w); if (t !== 'ready') return t === 'moved';
     const said = swap && w.asks.find((a) => a.what === 'plan' && a.ref === swap.title);
     if (said && said.answer?.no) { w.refused.push(swap!.id); w.phase = 'solve'; w.status = 'working'; return true; }
-    hand(d, w, 'Shortage agent', 'Order check agent', `A plan for ${inr(way.cost)} extra. Please check it`);
+    hand(d, w, 'Shortage agent', 'Ordering agent', `A plan for ${inr(way.cost)} extra. Please check it`);
     w.phase = 'check'; w.status = 'working';
     return true;
   }
   if (w.phase === 'check') {
-    if (!free(d, 'Order check agent')) return false;
-    take(d, 'Order check agent');
+    if (!free(d, 'Ordering agent')) return false;
+    take(d, 'Ordering agent');
     if (!checkIt(d, w)) {
       // A wrong plan goes back. The Shortage agent has to find one without the step that does not hold.
       const c = [...w.ways[w.pick].chosen].sort((a, z) => z.qty - a.qty)[0];
-      hand(d, w, 'Order check agent', 'Shortage agent', 'This does not add up. Please make another plan');
+      hand(d, w, 'Ordering agent', 'Shortage agent', 'This does not add up. Please make another plan');
       w.refused.push(c.kind === 'other_source' ? `supplier ${c.supplier}` : c.id); w.pre = null; w.phase = 'solve';
       return true;
     }
-    hand(d, w, 'Order check agent', 'Ordering agent', 'The plan is right');
     propose(d, w); return true;
   }
   if (w.phase === 'do') { carryOut(d, w); return true; }
   return false;
 }
 
-/** The Order check agent adds everything up again. Without this no plan is carried out. */
+/** The Ordering agent adds everything up again. Without this no plan is carried out. */
 export function checkIt(d: Desk, w: Work): boolean {
   const way = w.ways[w.pick], list = checkPlan(d.world, w, way), bad = list.filter((c) => !c.ok);
   w.checks = { key: planKey(way), list };
-  step(d, w, 'Order check agent', bad.length ? 'Found a mistake in the plan' : `Added everything up again, ${list.length} of ${list.length} right`, (bad.length ? bad : list).map((c) => c.text).join('. '));
+  step(d, w, 'Ordering agent', bad.length ? 'Found a mistake in the plan' : `Added everything up again, ${list.length} of ${list.length} right`, (bad.length ? bad : list).map((c) => c.text).join('. '));
   return !bad.length;
 }
 const listKey = (w: Work) => w.orders.map((o) => `${o.id}:${o.supplier}:${o.qty}:${o.date}:${o.skip}`).join('|');
 function checkOrders(d: Desk, w: Work): boolean {
   const list = checkList(d.world, w.orders), bad = list.filter((c) => !c.ok);
   w.checks = { key: listKey(w), list };
-  step(d, w, 'Order check agent', bad.length ? 'Found something in the order list' : `Checked every line, ${list.length} of ${list.length} right`, (bad.length ? bad.map((c) => c.detail) : list.map((c) => c.text)).join('. '));
+  step(d, w, 'Ordering agent', bad.length ? 'Found something in the order list' : `Checked every line, ${list.length} of ${list.length} right`, (bad.length ? bad.map((c) => c.detail) : list.map((c) => c.text)).join('. '));
   return !bad.length;
 }
 export const planKey = (way: Way) => way.chosen.map((c) => `${c.id}:${c.qty}`).join('|');
@@ -357,7 +356,7 @@ function propose(d: Desk, w: Work) {
 
 function carryOut(d: Desk, w: Work) {
   const way = w.ways[w.pick], p = partOf(d.world, w.part), by = w.approved_by || ME;
-  if (w.checks?.key !== planKey(way) && !checkIt(d, w)) throw new NotAllowed('The Order check agent found a mistake in this plan. Please choose another one.');
+  if (w.checks?.key !== planKey(way) && !checkIt(d, w)) throw new NotAllowed('The Ordering agent found a mistake in this plan. Please choose another one.');
   const { world, made } = applyWay(d.world, w, way.chosen, () => `PO-${d.next.po++}`);
   d.world = world;
   for (const c of way.chosen) {
@@ -449,9 +448,8 @@ function finish(d: Desk, w: Work, headline: string) { w.status = 'done'; w.phase
 
 function orders(d: Desk, w: Work): boolean {
   if (w.phase === 'check') {
-    if (!free(d, 'Order check agent')) return false;
-    take(d, 'Order check agent'); checkOrders(d, w);
-    hand(d, w, 'Order check agent', 'Ordering agent', w.checks!.list.every((c) => c.ok) ? 'All lines are right' : 'Something is wrong, see my remarks');
+    if (!free(d, 'Ordering agent')) return false;
+    take(d, 'Ordering agent'); checkOrders(d, w);
     hand(d, w, 'Ordering agent', people().find((x) => x.id === w.approver)!.name, 'The order list needs a yes');
     w.phase = 'propose'; w.status = 'needs_you';
     return true;
@@ -477,7 +475,6 @@ function buyingList(d: Desk): boolean {
   const all = ledgers(w), list = toOrder(w, all), later = canWait(w, all); if (!list.length && !later.length) return true;
   const total = list.reduce((a, o) => a + o.amount, 0), head = people().find((x) => x.decides.includes('orders'))!, big = list.some((o) => head.limit !== null && o.amount > head.limit);
   const x = newWork(d, { kind: 'orders', title: `Orders for ${short(d.world.day)}`, orders: [...list, ...later], status: 'working', phase: 'check', approver: big ? people().find((p) => p.limit === null)!.id : head.id, headline: [list.length ? `${list.length} order${list.length > 1 ? 's' : ''} to place, ${inr(total)}` : '', later.length ? `${later.length} to move later, ${inr(later.reduce((a, o) => a + o.amount, 0))}` : ''].filter(Boolean).join('. ') });
-  hand(d, x, 'Ordering agent', 'Order check agent', `${list.length + later.length} lines. Please check them`);
   step(d, x, 'Ordering agent', 'Went through all materials', `${all.length} stock lines: need of the next weeks, stock, open orders, lead time and how late each supplier really is.`);
   if (list.length) step(d, x, 'Ordering agent', `${list.length} must be ordered today`, 'A day later they would eat into the safety stock.');
   if (later.length) step(d, x, 'Ordering agent', `${later.length} open order${later.length > 1 ? 's come' : ' comes'} too early`, 'It can be moved without any risk for the lines.');
@@ -600,7 +597,7 @@ function agree(d: Desk, w: Work, p: ReturnType<typeof personOf>, skip: string[] 
   if (w.approver !== p.id) throw new NotAllowed(`This one is for ${personOf(w.approver).name}.`);
   if (w.kind === 'rescue' && !w.ways.length) throw new NotAllowed('There is no plan to approve here.');
   if (w.kind === 'orders') { for (const o of w.orders) o.skip = skip.includes(o.id); if (w.orders.every((o) => o.skip)) throw new NotAllowed('Leave at least one line in, or send it back.'); }
-  if (w.kind === 'orders' && w.checks?.key !== listKey(w) && !checkOrders(d, w)) throw new NotAllowed(`The Order check agent stops this: ${w.checks!.list.find((c) => !c.ok)!.detail}`);
+  if (w.kind === 'orders' && w.checks?.key !== listKey(w) && !checkOrders(d, w)) throw new NotAllowed(`The Ordering agent stops this: ${w.checks!.list.find((c) => !c.ok)!.detail}`);
   w.approved_by = p.name; w.phase = 'do'; w.status = 'working';
   hand(d, w, p.name, 'Ordering agent', 'Yes, go ahead');
   step(d, w, 'Person', `Approved by ${p.name}`);

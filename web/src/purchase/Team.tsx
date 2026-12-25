@@ -1,4 +1,4 @@
-// The five agents behind the AI Purchase Executive. The page of an agent says only what it did, and shows each step exactly.
+// The agents behind the AI Purchase Executive. The page of an agent says only what it did, and shows each step exactly.
 import { useState } from 'react';
 import { TEAM } from '../../../shared/team.ts';
 import type { Work } from '../../../shared/purchase.ts';

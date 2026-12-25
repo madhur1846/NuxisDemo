@@ -216,12 +216,12 @@ test('own plan: numbers in words are read, and a model may not bring in a new am
 const { TEAM } = await import('../shared/team.ts');
 const { checkPlan, checkList } = await import('../server/purchase/check.ts');
 
-test('team: five agents work at the same time and hand their cases on, and nothing is ordered without the check and a yes', () => {
+test('team: four agents work at the same time and hand their cases on, and nothing is ordered without the check and a yes', () => {
   const d = K.useWorld(loadWorld()); d.on = d.started = true; let most = 0, n = 0;
   while (K.busy(d) && n++ < 500) { K.tick(d); most = Math.max(most, K.teamNow(d).filter((t) => t.state === 'works').length); }
   assert.ok(most >= 3, `${most} at the same time`); assert.ok(K.teamNow(d).every((t) => t.cases > 0), 'every agent has had a case on the first day');
   const ft = d.work.find((w) => w.part === 'FT-08' && w.kind === 'rescue')!, way = d.hands.filter((h) => h.work === ft.id).map((h) => `${h.from}>${h.to}`);
-  assert.deepEqual(way.slice(0, 4), ['Shortage agent>Follow-up agent', 'Follow-up agent>Shortage agent', 'Shortage agent>Order check agent', 'Order check agent>Ordering agent']);
+  assert.deepEqual(way.slice(0, 3), ['Shortage agent>Follow-up agent', 'Follow-up agent>Shortage agent', 'Shortage agent>Ordering agent']);
   assert.ok(!d.world.deliveries.some((x) => x.po.startsWith('PO-4')), 'no order before the yes'); for (const w of d.work.filter((x) => x.status === 'needs_you')) assert.ok(w.checks?.list.every((c) => c.ok), w.title);
 });
 
@@ -230,14 +230,14 @@ test('team: every right belongs to its own agents, the server refuses the others
   assert.deepEqual(TEAM.filter((m) => m.rights.includes('place orders')).map((m) => m.role), ['Ordering agent']);
 });
 
-test('team: the Order check agent finds wrong plans and wrong lines by itself', () => {
+test('team: the Ordering agent finds wrong plans and wrong lines by itself', () => {
   const { d, ft, list } = ready(), way = ft.ways[0], bad = (x: Partial<typeof way>) => checkPlan(d.world, ft, { ...structuredClone(way), ...x }).filter((c) => !c.ok).map((c) => c.text);
   assert.deepEqual(bad({}), []); assert.deepEqual(bad({ cost: way.cost - 500 }), ['The cost is added up right']);
   assert.ok(bad({ chosen: way.chosen.filter((c) => c.kind !== 'other_source') }).includes('The line keeps running'));
   const sub = d.world.sources.find((s) => s.part === 'FT-08' && s.supplier === 'Tapewell India')!; sub.approved = 'No'; assert.ok(bad({}).includes('Only approved suppliers')); sub.approved = 'Yes';
   const o = structuredClone(list.orders), one = o.find((x) => x.kind === 'order')!; one.rate += 5; assert.deepEqual(checkList(d.world, o).filter((c) => !c.ok).map((c) => c.text), ['Every price is the contract price']);
   // A wrong plan can not be approved, whoever says yes.
-  ft.checks = null; sub.approved = 'No'; assert.throws(() => K.approveWork(ft.id, ft.approver), /Order check agent found a mistake/); sub.approved = 'Yes';
+  ft.checks = null; sub.approved = 'No'; assert.throws(() => K.approveWork(ft.id, ft.approver), /Ordering agent found a mistake/); sub.approved = 'Yes';
 });
 
 test('team: rejected goods are claimed once, with the cause when it happens often', () => {

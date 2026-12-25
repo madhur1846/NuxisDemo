@@ -11,7 +11,7 @@ import { OrderPaper } from './Records.tsx';
 import { GuideBar } from './Guide.tsx';
 import { By } from './Team.tsx';
 
-const BY: Record<Scene, string> = { stock: 'Shortage agent', ask: 'Follow-up agent', ways: 'Shortage agent', check: 'Order check agent', decide: 'Ordering agent', goods: 'Follow-up agent' }, FROM: Partial<Record<Scene, string>> = { ask: 'Shortage agent', ways: 'Follow-up agent', check: 'Shortage agent', decide: 'Order check agent', goods: 'Ordering agent' };
+const BY: Record<Scene, string> = { stock: 'Shortage agent', ask: 'Follow-up agent', ways: 'Shortage agent', check: 'Ordering agent', decide: 'Ordering agent', goods: 'Follow-up agent' }, FROM: Partial<Record<Scene, string>> = { ask: 'Shortage agent', ways: 'Follow-up agent', check: 'Shortage agent', goods: 'Ordering agent' };
 
 const SCENES = ['stock', 'ask', 'ways', 'check', 'decide', 'goods'] as const;
 type Scene = (typeof SCENES)[number];

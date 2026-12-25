@@ -1,5 +1,6 @@
 // What an agent did, shown exactly: the email it read, the call it made, the count, the order it sent.
 import type { Msg, PState, WStep, Work } from '../../../shared/purchase.ts';
+import { isCheck } from '../../../shared/live.ts';
 import { inr } from '../api.ts';
 import { Icon } from '../ui.tsx';
 import { CallButton, HOW, d1, nameOf, num, unitOf, useP, wd } from './kit.tsx';
@@ -62,7 +63,7 @@ export function StepView({ w, s }: { w: Work; s: WStep }) {
   if (/runs out/.test(t) && w.first) return <>{head}<Chain w={w} /><Days l={w.first} balance={w.first.balance} plant={w.plant} small /></>;
   if (/^The ERP shows/.test(t) && w.first) return <>{head}<div className="tw"><table className="t lx-erp"><thead><tr><th>Left at the end of the day</th>{w.first.days.slice(0, 7).map((d) => <th key={d} className="n">{wd(d)} {Number(d.slice(8))}</th>)}</tr></thead><tbody><tr><td>What the ERP thinks</td>{w.first.paper.slice(0, 7).map((x, i) => <td key={i} className="n">{num(x)}</td>)}</tr><tr><td>What is really there</td>{w.first.balance.slice(0, 7).map((x, i) => <td key={i} className={`n${x < -0.005 ? ' rd' : ''}`}>{num(x).replace('-', '−')}</td>)}</tr></tbody></table></div></>;
   if (/^Compared/.test(t)) return <>{head}<Way w={w} /></>;
-  if (s.who === 'Order check agent' && w.checks) return <>{head}<Checked w={w} /></>;
+  if (isCheck(t) && w.checks) return <>{head}<Checked w={w} /></>;
   if (/^Order .* sent to/.test(t) && po) return <>{head}<div className="card lx-paper"><OrderSheet po={po} /></div></>;
   if (/for approval$/.test(t) && w.ways[w.pick]) return <>{head}<Way w={w} /></>;
   // Goods on the way: everything that happened to this order until then, and what is still to come.

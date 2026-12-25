@@ -15,7 +15,7 @@ import { Simulated } from './Home.tsx';
 import { Chain, Email, Ordered, StepRows, StepView, Way, replyOf } from './Steps.tsx';
 import { member } from './Team.tsx';
 
-const WHO: Record<Act, string> = { orders: 'Shortage agent', email: 'Follow-up agent', line: 'Shortage agent', ask: 'Follow-up agent', ways: 'Shortage agent', check: 'Order check agent', decide: 'You', send: 'Ordering agent', goods: 'Follow-up agent' };
+const WHO: Record<Act, string> = { orders: 'Shortage agent', email: 'Follow-up agent', line: 'Shortage agent', ask: 'Follow-up agent', ways: 'Shortage agent', check: 'Ordering agent', decide: 'You', send: 'Ordering agent', goods: 'Follow-up agent' };
 /** How long a scene stays before the next one may begin. The talks, the decision and the goods have their own end. */
 const STAY: Partial<Record<Act, number>> = { orders: 6500, email: 8000, line: 8500, ways: 8000, check: 6000 };
 

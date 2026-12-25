@@ -2,10 +2,12 @@
 import type { WStep } from './purchase.ts';
 export const ACTS = ['orders', 'email', 'line', 'ask', 'ways', 'check', 'decide', 'send', 'goods'] as const;
 export type Act = (typeof ACTS)[number];
+/** The Ordering agent has added a plan or an order list up again. */
+export const isCheck = (text: string) => /^(Added everything up again|Checked every line|Found a mistake in the plan|Found something in the order list)/.test(text);
 /** The part of the flow a logged step belongs to. */
 export function actOf(s: WStep, before: WStep[]): Act {
   const t = s.text;
-  if (s.who === 'Order check agent') return 'check';
+  if (isCheck(t)) return 'check';
   if (s.who === 'Person' || / for approval$/.test(t)) return 'decide';
   if (/^Order .* sent to|^The ERP has taken|accepted PO/.test(t)) return 'send';
   if (/^I watch|\bleft\b.*\(|arrived|^Quality /.test(t)) return 'goods';

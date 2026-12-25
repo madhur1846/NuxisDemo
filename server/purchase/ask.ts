@@ -100,9 +100,9 @@ function who(d: Desk, w: Work): ChatMessage {
 }
 const may = (d: Desk) => say(`By itself it calculates, writes to suppliers, calls them and reads the answers.${d.limit > 0 ? ` It may also spend up to ${inr(d.limit)} on moving goods faster.` : ''}\n\nOnly after a yes: place an order, change the production plan.\n\nNever: pay anybody.`, { id: 'limits', name: 'What it may do', to: '#/p/limits' });
 function sure(d: Desk, w: Work): ChatMessage {
-  const l = w.checks?.list; if (!l) return say('The Order check agent looks at the plan as soon as there is one.');
+  const l = w.checks?.list; if (!l) return say('The Ordering agent checks the plan as soon as there is one.');
   const bad = l.filter((c) => !c.ok), low = l.find((c) => /lowest day/.test(c.detail))?.detail.match(/The lowest day is.*$/)?.[0];
-  return say(`The Order check agent added everything up again: ${l.length - bad.length} of ${l.length} points are right.${bad.length ? `\n${bad.map((c) => `• ${c.text}: ${c.detail}`).join('\n')}` : ''}${low ? `\n\nThe weak point: ${low[0].toLowerCase()}${low.slice(1)} So it is enough, but there is little room.` : ''}\n\nIt counts only what a supplier has promised. If a promise breaks, I calculate again.`, see(d, w, 'check', 'See the check'));
+  return say(`The Ordering agent added everything up again: ${l.length - bad.length} of ${l.length} points are right.${bad.length ? `\n${bad.map((c) => `• ${c.text}: ${c.detail}`).join('\n')}` : ''}${low ? `\n\nThe weak point: ${low[0].toLowerCase()}${low.slice(1)} So it is enough, but there is little room.` : ''}\n\nIt counts only what a supplier has promised. If a promise breaks, I calculate again.`, see(d, w, 'check', 'See the check'));
 }
 function heard(d: Desk, w: Work, supplier: string): ChatMessage {
   const m = d.messages.filter((x) => x.work === w.id && x.side === 'them' && (!supplier || x.with === supplier)), one = supplier ? m[0] : m.find((x) => x.with === w.supplier) ?? m[0];
@@ -114,7 +114,7 @@ function options(d: Desk, w: Work): ChatMessage {
   if (!w.options.length) return say('I have not compared anything yet.');
   const way = wayOf(w); return say(`I compared ${w.options.length} ways:\n${w.options.map((o) => `• ${o.title}: ${way?.chosen.some((c) => c.id === o.id) ? 'in the plan' : o.no || o.why || 'possible'}`).join('\n')}`, see(d, w, 'ways', 'Compare all ways'));
 }
-const team = (d: Desk) => say(`${TEAM.length} agents. The AI Purchase Executive gives each one its own job:\n${TEAM.map((m) => `• ${m.role}: ${m.asks} ${d.last[m.role] ? '' : 'Not needed yet.'}`.trim()).join('\n')}\n\nThe agent that makes a plan never checks it itself.`);
+const team = (d: Desk) => say(`${TEAM.length} agents. The AI Purchase Executive gives each one its own job:\n${TEAM.map((m) => `• ${m.role}: ${m.asks} ${d.last[m.role] ? '' : 'Not needed yet.'}`.trim()).join('\n')}\n\nThe Shortage agent makes the plan. The Ordering agent adds it up again before anything is ordered.`);
 function now(d: Desk, w: Work): ChatMessage {
   const held = heldAsk(w), s = w.steps.filter((x) => x.who !== 'Person').at(-1), coming = d.world.deliveries.find((x) => w.follows.includes(x.id) && x.ack);
   if (w.status === 'needs_you') return say(`I wait for ${personName(w.approver)}. ${w.headline}.\n\nAfter the yes the order goes out, the supplier accepts it, and I follow the goods to the line.`, see(d, w, 'decide', 'See the decision'));

@@ -1,4 +1,5 @@
 // The two choices in the top bar: which agent, and who does the reading.
+import { TEAM } from '../../shared/team.ts';
 import { useState } from 'react';
 import type { Engine, Job } from '../../shared/types.ts';
 import { JOB_KEYS, JOBS, post, useApp } from './api.ts';
@@ -8,7 +9,7 @@ export type Choice = Job | 'employee';
 export function AgentPicker({ pick, employee = false, forYou = 0 }: { pick: (j: Choice) => void; employee?: boolean; forYou?: number }) {
   const { state, job } = useApp();
   const options = JOB_KEYS.map((k, n) => { const l = state.items.filter((i) => i.job === k), w = l.filter((i) => i.status === 'needs_you').length; return { key: k as Choice, name: JOBS[k].name, icon: k as string, more: `${l.length} items${w ? `, ${w} for approval` : ''}`, head: n ? undefined : 'AI agents' }; });
-  return <Picker<Choice> label="Agent" value={employee ? 'employee' : job} onChange={pick} options={[...options, { key: 'employee', name: 'AI Purchase Executive', icon: 'brain', more: forYou ? `${forYou} for approval` : 'A team of 5 agents', head: 'AI employees' }]} />;
+  return <Picker<Choice> label="Agent" value={employee ? 'employee' : job} onChange={pick} options={[...options, { key: 'employee', name: 'AI Purchase Executive', icon: 'brain', more: forYou ? `${forYou} for approval` : `A team of ${TEAM.length} agents`, head: 'AI employees' }]} />;
 }
 
 const ENGINES: { key: Engine; name: string; help: string }[] = [

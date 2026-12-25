@@ -37,7 +37,7 @@ Change a file in `data/purchase/` and reset the demo: the answers change. An old
 
 The page of an agent shows only what it did. A click on a line shows that step.
 
-**The team:** five agents, each with a whole job, its own page and its own rights. Shortage agent (will a line stop, and the way out), Follow-up agent (all open orders, suppliers, goods on the way), Ordering agent (what to order today), Order check agent (adds up every plan and every order line again with its own count), Rejected goods agent (claims, replacement, payment on hold). The rights are in `shared/team.ts`; the server refuses a step to an agent that has no right to it.
+**The team:** four agents, each with a whole job, its own page and its own rights. Shortage agent (will a line stop, and the way out), Follow-up agent (all open orders, suppliers, goods on the way), Ordering agent (what to order today, and adds up every plan and every order line again with its own count before it asks for a yes), Rejected goods agent (claims, replacement, payment on hold). The rights are in `shared/team.ts`; the server refuses a step to an agent that has no right to it.
 
 **Your own plan:** under every step there is a box "Do you have a better plan?", and every line of a plan or an order list has "Change". Write in Hindi, Hinglish or English, for example "Eastgate se 2600 m lo". The agent shows what it understood, what it did not understand, the new cost and whether the line keeps running. Nothing happens before the yes. The usual sentences are read by fixed rules, free. When Qwen or Claude is chosen, it can rewrite an unusual sentence; the same rules and checks then decide.
 

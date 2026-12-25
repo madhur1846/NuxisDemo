@@ -49,9 +49,9 @@ function Factory() {
 export function Plain({ w }: { w: Work }) {
   const p = useP(), msgs = p.messages.filter((m) => m.work === w.id);
   return <section className="card px-story"><div className="px-scene">
-    <By w={w} role={w.kind === 'replace' ? 'Rejected goods agent' : w.kind === 'orders' ? 'Ordering agent' : 'Follow-up agent'} from={w.kind === 'orders' ? 'Order check agent' : undefined} />
+    <By w={w} role={w.kind === 'replace' ? 'Rejected goods agent' : w.kind === 'orders' ? 'Ordering agent' : 'Follow-up agent'} />
     <p className="px-big">{w.status === 'needs_you' && w.kind === 'orders' ? 'These have to be ordered today. A day later they would eat into the safety stock.' : w.headline}</p>
     {w.follows.map((f) => p.work.some((x) => x.id === f) && <p className="nt am" key={f}>This opened a shortage. <a href={caseHref(f)}>See how it is solved</a></p>)}
-    {w.kind === 'orders' ? <><OrderList w={w} />{w.checks && <details className="px-more"><summary>What the Order check agent looked at</summary><Checked w={w} /></details>}</> : <div className="px-two"><div>{p.play && <PlayBox only={w} />}<div className="card px-msgs"><Chat list={msgs} /></div></div><Steps w={w} /></div>}
+    {w.kind === 'orders' ? <><OrderList w={w} />{w.checks && <details className="px-more"><summary>What was checked</summary><Checked w={w} /></details>}</> : <div className="px-two"><div>{p.play && <PlayBox only={w} />}<div className="card px-msgs"><Chat list={msgs} /></div></div><Steps w={w} /></div>}
   </div></section>;
 }
