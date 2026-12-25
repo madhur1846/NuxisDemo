@@ -1,6 +1,6 @@
 // The AI Purchase Executive has its own screens. They open from the drop-down at the top.
 import { useState } from 'react';
-import type { Answer, Ledger, PState, Work } from '../../../shared/purchase.ts';
+import type { Answer, Hit, Ledger, PState, Work } from '../../../shared/purchase.ts';
 import { inr, post, useApp } from '../api.ts';
 import { Box, Icon, Tabs } from '../ui.tsx';
 import { KINDS, PContext, Status, atRisk, caseHref, d1, dangerDays, nameOf, num, partHref, progress, unitOf, useP, wd } from './kit.tsx';
@@ -34,7 +34,7 @@ export function Purchase({ path, state, error, asking }: { path: string; state: 
 }
 
 /** The person changes the world, the agent has to cope with it. */
-export function Happen({ close }: { close: () => void }) {
+export function Happen({ close, done }: { close: () => void; done: (h: Hit) => void }) {
   const p = useP(), { me, run } = useApp();
   const [type, setType] = useState<'late' | 'count' | 'demand'>('late');
   const orders = p.deliveries.filter((d) => d.kind === 'order' && !d.sent).sort((a, b) => a.due.localeCompare(b.due)), stock = p.stock.filter((s) => s.state === 'usable').sort((a, b) => nameOf(p, a.part).localeCompare(nameOf(p, b.part)));
@@ -42,7 +42,7 @@ export function Happen({ close }: { close: () => void }) {
   const send = async () => {
     const s = stock.find((x) => x.id === lot);
     const body = type === 'late' ? { type, delivery: order, qty: Number(days) } : type === 'count' ? { type, part: s?.part, plant: s?.plant, qty: -Math.round(((s?.qty ?? 0) * Number(less)) / 100) } : { type, product, qty: Number(more) };
-    if (await run(async () => { await post('p/happen', { ...body, user: me.id }); await post('p/run', { on: true, user: me.id }); }, 'Done. The agent looks at everything again.')) close();
+    await run(async () => done(await post<Hit>('p/happen', { ...body, user: me.id, hold: true })));
   };
   return <Box close={close}><h1>Test a problem</h1><p className="so">The agent does not know it before. It calculates everything again with the new numbers.</p>
     <div className="px-pick">{([['late', 'An order is late'], ['count', 'The stock count is wrong'], ['demand', 'A customer wants more']] as const).map(([k, name]) => <button key={k} aria-pressed={type === k} onClick={() => setType(k)}>{name}</button>)}</div>
@@ -51,7 +51,7 @@ export function Happen({ close }: { close: () => void }) {
       {type === 'count' && <><label className="wide"><span>Which material</span><select value={lot} onChange={(e) => setLot(e.target.value)}>{stock.map((s) => <option key={s.id} value={s.id}>{nameOf(p, s.part)}, Plant {s.plant}, {s.qty.toLocaleString('en-IN')} {unitOf(p, s.part)}</option>)}</select></label><label><span>How many percent are missing</span><input type="number" min="1" max="100" value={less} onChange={(e) => setLess(e.target.value)} /></label></>}
       {type === 'demand' && <><label className="wide"><span>Which product</span><select value={product} onChange={(e) => setProduct(e.target.value)}>{p.products.map((x) => <option key={x.code} value={x.code}>{x.name}, {x.customer}</option>)}</select></label><label><span>How many percent more</span><input type="number" min="1" max="300" value={more} onChange={(e) => setMore(e.target.value)} /></label></>}
     </div>
-    <div className="ac"><button className="b p" onClick={send}>Make it happen</button><button className="b" onClick={close}>Cancel</button></div>
+    <div className="ac"><button className="b p" onClick={send}>Run simulation</button><button className="b" onClick={close}>Cancel</button></div>
   </Box>;
 }
 

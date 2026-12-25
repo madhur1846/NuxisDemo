@@ -25,12 +25,12 @@ purchase.post('/reply', async (req, res) => { const b = z.object({ id: Id, ask: 
 purchase.post('/play', (req, res) => { const b = z.object({ on: z.boolean() }).parse(req.body); setPlay(b.on); res.json(ok); });
 purchase.post('/limit', (req, res) => { const b = z.object({ limit: z.number().min(0).max(1_000_000), user: Id }).parse(req.body); setLimit(b.limit, b.user); res.json(ok); });
 purchase.post('/happen', (req, res) => {
-  const b = z.object({ user: Id, type: z.enum(['count', 'demand', 'late']), part: Id.optional(), plant: z.number().int().optional(), product: Id.optional(), delivery: Id.optional(), qty: z.number().min(-10_000_000).max(500) }).parse(req.body), s = stateOf();
+  const b = z.object({ user: Id, type: z.enum(['count', 'demand', 'late']), part: Id.optional(), plant: z.number().int().optional(), product: Id.optional(), delivery: Id.optional(), qty: z.number().min(-10_000_000).max(500), hold: z.boolean().default(false) }).parse(req.body), s = stateOf();
   const known = b.type === 'count' ? s.stock.some((x) => x.part === b.part && x.plant === b.plant) && b.qty < 0 : b.type === 'demand' ? s.products.some((x) => x.code === b.product) && b.qty > 0 : s.deliveries.some((x) => x.id === b.delivery && !x.sent) && b.qty > 0 && b.qty <= 20;
   if (!known) return void res.status(400).json({ error: 'Choose what changes first.' });
-  const { user, ...e } = b; makeHappen(e, user); res.json(ok);
+  const { user, hold, ...e } = b; res.json(makeHappen(e, user, hold));
 });
-purchase.post('/outside', (req, res) => { const b = z.object({ id: Id, user: Id }).parse(req.body); letIn(b.id, b.user); res.json(ok); });
+purchase.post('/outside', (req, res) => { const b = z.object({ id: Id, user: Id, hold: z.boolean().default(false) }).parse(req.body); res.json(letIn(b.id, b.user, undefined, b.hold)); });
 // The side panel. Free answers come from the case. The live AI answers only when a person chose it.
 purchase.post('/ask', async (req, res) => {
   const b = z.object({ question: z.string().trim().min(2).max(500), user: Id, work: Id.optional(), live: z.boolean().default(false), before: z.array(z.object({ who: z.enum(['me', 'agent']), text: z.string().max(4000) })).max(20).default([]) }).parse(req.body);

@@ -88,6 +88,14 @@ test('the demo control offers only what can really happen next', () => {
   go('mail'); assert.equal(outsideOf(d).next, null); approve(); settle(); assert.equal(outsideOf(d).next!.id, 'erp');
 });
 
+test('a simulation says what the problem is and which agent starts, and with hold the agents wait', () => {
+  const from = Object.fromEntries(d.work.map((w) => [w.id, w.steps.length])), h = letIn('mail', 'arun', d, true), w = tape(), n = w.steps.length;
+  assert.equal(h.bad, true); assert.equal(h.title, '3,000 m of foam tape 0.8 mm come late'); assert.match(h.text, /ordered 6,000 m from Meridian Tapes\. Only 3,000 m leave today\. The other 3,000 m leave on 2 Jan/); assert.match(h.mail!.text, /coating machine/);
+  assert.equal(h.agent, 'Follow-up agent'); assert.deepEqual(h.from, from); assert.equal(h.held, true); assert.equal(d.on, false); assert.equal(n, from[w.id] + 1);
+  d.on = true; settle(); assert.deepEqual([...new Set(tape().steps.slice(h.from[w.id]).map((s) => s.who))], ['Follow-up agent', 'Shortage agent', 'Ordering agent']);
+  approve(); settle(); const erp = letIn('erp', 'arun', d, true); assert.deepEqual([erp.bad, erp.held, erp.agent], [false, false, 'Ordering agent']);
+});
+
 test('the Live agent page: every logged step has its part, in the order in which it is told', () => {
   go('mail'); approve(); settle(); go('erp', 'accept', 'day', 'day', 'day'); const w = tape(), parts = w.steps.map((s, i) => actOf(s, w.steps.slice(0, i)));
   assert.equal(w.status, 'done'); assert.deepEqual([...new Set(parts)].sort(), [...ACTS].filter((a) => a !== 'orders').sort());

@@ -3,7 +3,7 @@
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { TEAM, type Hand, type Now, type Right, type Role as Agent } from '../../shared/team.ts';
-import type { Answer, Ask, AskWhat, Chosen, Delivery, Happened, Ledger, Msg, NewOrder, Proof, PState, Role, Way, Work, World } from '../../shared/purchase.ts';
+import type { Answer, Ask, AskWhat, Chosen, Delivery, Happened, Hit, Ledger, Msg, NewOrder, Proof, PState, Role, Way, Work, World } from '../../shared/purchase.ts';
 import { config } from '../config.ts';
 import { audit as writeAudit, getSetting, setSetting } from '../db.ts';
 import { company, people } from '../data.ts';
@@ -29,6 +29,7 @@ const VERSION = 7;
 export interface Desk {
   version: number; world: World; first: string; tick: number; clock: number; on: boolean; play: boolean; started: boolean; limit: number;
   work: Work[]; messages: Msg[]; news: Happened[]; saved: number; spent: number; next: { work: number; po: number; msg: number }; checked: string; bought: string;
+  /** The last simulation, and what it started. */ hit?: Hit | null;
   hands: Hand[]; /** The last thing every agent did. */ last: Partial<Record<Agent, { tick: number; text: string; work: string }>>; /** Who has had a turn in this moment. */ turn: Partial<Record<Agent, number>>;
   /** ERP and suppliers answer an order by themselves. Otherwise a person lets each answer in. */ auto: boolean; /** The days before the demo: nothing is written to the outbox. */ quiet: boolean; /** Emails that have been read. The same one never counts twice. */ read: string[]; /** Which run of the demo this is. The audit log keeps the older runs. */ run?: number;
 }
@@ -269,7 +270,7 @@ export function rescue(d: Desk, w: Work): boolean {
     if (!free(d, 'Shortage agent')) return false;
     take(d, 'Shortage agent'); w.status = 'working'; w.first = b;
     step(d, w, 'Shortage agent', `${p.name} runs out in ${placeName(w.plant)} on ${short(b.days[b.stop])}`, `${num(b.usable)} ${p.unit} can be used now. By ${short(b.days[b.balance.indexOf(Math.min(...b.balance))])} ${num(b.short)} ${p.unit} are missing. ${inr(b.heldUp)} of sales would be held up.`);
-    const paper = b.paperStop < 0 ? 'The ERP shows no problem in these days' : b.paperStop > b.stop ? `The ERP shows the problem only on ${short(b.days[b.paperStop])}` : '';
+    const paper = b.paperStop < 0 ? 'The ERP does not show this shortage' : b.paperStop > b.stop ? `The ERP shows the problem only on ${short(b.days[b.paperStop])}` : '';
     if (paper) step(d, w, 'Shortage agent', paper, `It counts ${b.checking ? `${num(b.checking)} ${p.unit} that still wait in quality, and ` : ''}every supplier as on time.`);
     for (const s of d.world.stock.filter((x) => x.part === w.part && x.plant === w.plant && x.state === 'checking' && !x.ready && addWork(x.since, p.check_days, d.world.closed_days) < d.world.day)) addAsk(w, 'lot', 'Quality', team('Quality'), s.id, s.qty);
     const spare = spareQty(d.world, w.part, w.plant === 1 ? 2 : 1); if (spare >= b.short * 0.1 && spare > 0) addAsk(w, 'spare', 'Stores', team('Stores'), '', spare);
@@ -592,7 +593,7 @@ export function happen(d: Desk, e: Event_, text = '') {
 
 export const personOf = (id: string) => { const p = people().find((x) => x.id === id); if (!p) throw new NotAllowed('Person not found.'); return p; };
 export const workOf = (d: Desk, id: string) => { const w = d.work.find((x) => x.id === id); if (!w) throw new NotAllowed('This work was not found.'); return w; };
-export function setOn(on: boolean, user: string) { const d = theDesk(); d.on = on; if (on) d.started = true; audit(personOf(user).name, on ? 'Started the agent' : 'Paused the agent', ME); keep(); }
+export function setOn(on: boolean, user: string) { const d = theDesk(); d.on = on; if (d.hit) d.hit.held = false; if (on) d.started = true; audit(personOf(user).name, on ? 'Started the agent' : 'Paused the agent', ME); keep(); }
 export function setPlay(on: boolean) { theDesk().play = on; keep(); }
 export function setLimit(limit: number, user: string) { const d = theDesk(), p = personOf(user); if (p.limit !== null && p.id !== 'arun') throw new NotAllowed('Only the purchase head or the CFO can change this.'); audit(p.name, 'Changed what the agent may do alone', ME, `${inr(d.limit)} to ${inr(limit)}`); d.limit = limit; keep(); }
 export function choose(id: string, pick: number) { const d = theDesk(), w = workOf(d, id); if (w.status !== 'needs_you' || !w.ways[pick]) throw new NotAllowed('This cannot be chosen now.'); w.pick = pick; const way = w.ways[pick], cfo = people().find((x) => x.limit === null)!, head = people().find((x) => x.decides.includes('orders'))!; w.approver = !way.covers || (head.limit !== null && way.buy + way.cost > head.limit) ? cfo.id : head.id; w.headline = `${wayText(w, way, unitOf(d, w.part))}. Extra cost ${inr(way.cost)}`; keep(); }
@@ -636,7 +637,14 @@ export async function play(id: string, ask: string, text: string) {
   ({ d, w, a } = find());
   const ans = hear(d, w, a, text, '', outside(a) ? howFor(d, a) : 'inside', ready); keep(); return ans;
 }
-export function makeHappen(e: Event_, user: string) { const d = theDesk(); happen(d, e); audit('Demo control', 'Made something happen', 'Lets in what comes from outside', d.news[d.news.length - 1]?.text ?? ''); keep(); }
+/** Notes what a simulation did, so that the screen can say which problem came and which agents started because of it. With hold the agents wait until the person has read it. */
+export function noteHit(d: Desk, from: Hit['from'], hold: boolean, h: Pick<Hit, 'title' | 'bad' | 'text'> & Partial<Hit>): Hit {
+  const held = hold && busy(d); if (held) d.on = false;
+  return (d.hit = { mail: null, agent: 'Shortage agent', job: 'Counts every material again and looks if a line will stop.', ...h, from, held });
+}
+export const stepsNow = (d: Desk): Hit['from'] => Object.fromEntries(d.work.map((w) => [w.id, w.steps.length]));
+const PROBLEM: Record<string, string> = { late: 'An order comes late', count: 'The stock is less than the ERP says', demand: 'A customer wants more' };
+export function makeHappen(e: Event_, user: string, hold = false): Hit { const d = theDesk(), from = stepsNow(d); happen(d, e); noteHit(d, from, hold, { title: PROBLEM[e.type] ?? 'Something changed', bad: true, text: d.news.at(-1)?.text ?? '' }); audit('Demo control', 'Made something happen', 'Lets in what comes from outside', d.news[d.news.length - 1]?.text ?? ''); keep(); return d.hit!; }
 
 /** Who does what at this moment. Taken from the real steps, never invented. */
 export function teamNow(d: Desk): Now[] {
@@ -655,7 +663,7 @@ export function teamNow(d: Desk): Now[] {
 export const casesOf = (d: Desk, role: Agent) => d.work.filter((w) => (w.status !== 'done' || w.closed === d.world.day) && w.steps.some((s) => s.who === role));
 export function stateOf(): PState {
   const d = theDesk(), w = d.world, all = ledgers(w);
-  return { company: buyer(), outside: outsideOf(d), day: w.day, first: d.first, at: clock(d), on: d.on, busy: busy(d), play: d.play, started: d.started, limit: d.limit, parts: w.parts, products: w.products, lines: w.lines, plan: w.plan, stock: w.stock, suppliers: w.suppliers, sources: w.sources, bom: w.bom, deliveries: w.deliveries, ledgers: all, reach: Object.fromEntries(all.map((l) => [l.key, normalDay(w, l.part, l.plant, l.days)])), held: Object.fromEntries(all.map((l) => windowOf(w, l)).filter((l) => l.stop >= 0).map((l) => [l.key, l.heldUp])), trust: w.suppliers.map((s) => trust(w, s.name)), work: d.work, messages: d.messages, news: d.news, saved: d.saved, spent: d.spent, team: teamNow(d), hands: d.hands.slice(-200) };
+  return { company: buyer(), outside: outsideOf(d), hit: d.hit ?? null, day: w.day, first: d.first, at: clock(d), on: d.on, busy: busy(d), play: d.play, started: d.started, limit: d.limit, parts: w.parts, products: w.products, lines: w.lines, plan: w.plan, stock: w.stock, suppliers: w.suppliers, sources: w.sources, bom: w.bom, deliveries: w.deliveries, ledgers: all, reach: Object.fromEntries(all.map((l) => [l.key, normalDay(w, l.part, l.plant, l.days)])), held: Object.fromEntries(all.map((l) => windowOf(w, l)).filter((l) => l.stop >= 0).map((l) => [l.key, l.heldUp])), trust: w.suppliers.map((s) => trust(w, s.name)), work: d.work, messages: d.messages, news: d.news, saved: d.saved, spent: d.spent, team: teamNow(d), hands: d.hands.slice(-200) };
 }
 let timer: ReturnType<typeof setInterval> | null = null;
 export function startDesk() { timer ??= setInterval(() => { let d: Desk; try { d = theDesk(); } catch { return; /* a data file is missing, the screen says which one */ } if (!d.on || !busy(d)) return; try { tick(d); } catch (e) { console.error(e); d.on = false; tell(d, 'bad', `The agent stopped: ${(e as Error).message}`); } keep(); }, config.stepMs); }

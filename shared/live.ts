@@ -11,7 +11,7 @@ export function actOf(s: WStep, before: WStep[]): Act {
   if (s.who === 'Person' || / for approval$/.test(t)) return 'decide';
   if (/^Production plan changed|^Order .* sent to|^The ERP has taken|accepted PO/.test(t)) return 'send';
   if (/^I watch|\bleft\b.*\(|arrived|^Quality /.test(t)) return 'goods';
-  if (/runs out|^The ERP shows/.test(t)) return 'line';
+  if (/runs out|^The ERP (shows|does not show)/.test(t)) return 'line';
   if (s.who === 'Follow-up agent') return before.some((x) => /runs out/.test(x.text)) ? 'ask' : 'email';
   return 'ways';
 }
