@@ -1,0 +1,8 @@
+id,part,plant,place,state,qty,since,lot
+S-001,FT-08,1,Main store,usable,900,2026-12-14,
+S-002,SUB-90,1,Main store,usable,17000,2026-12-17,
+S-003,NB-20,1,Main store,usable,150000,2026-12-18,
+S-004,LN-01,1,Main store,usable,900,2026-12-15,
+S-005,PF-50,1,Main store,usable,1300,2026-12-16,
+S-006,OF-25,1,Main store,usable,4200,2026-12-12,
+S-007,INK-4,1,Main store,usable,190,2026-12-10,

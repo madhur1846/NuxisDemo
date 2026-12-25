@@ -1,0 +1,48 @@
+invoice,vendor,po,invoice_date,item,qty,unit,rate,gst_pct,total,plant,status,hold_reason,held_on,due,buyer_gstin,irn,voucher,file
+PRP-1,Pune Resins Pvt Ltd,PO-21,2026-12-14,"ABS resin, high gloss",1000,kg,180,18,212400,2,On hold,Quantity differs from receipt,2026-12-16,2027-01-13,27AAKCS5521D1Z4,,,inbox/bills/PRP-1 Pune Resins.jpg
+PF-1,Polyfilm Industries,PO-22,2026-12-15,Polycarbonate film 175 micron,5000,sheets,72,18,424800,2,On hold,Rate differs from order,2026-12-17,2027-01-30,27AAKCS5521D1Z4,,,inbox/bills/PF-1 Polyfilm.jpg
+IWC-1,Inkwell Coatings LLP,PO-23,2026-12-10,"UV screen ink, black",120,kg,505,18,71508,2,On hold,Rate differs from order,2026-12-12,2027-01-25,27AAKCS5521D1Z4,,,inbox/bills/IWC-1 Inkwell.jpg
+IWC-2,Inkwell Coatings LLP,PO-24,2026-12-16,"UV screen ink, white",500,kg,500,18,295000,2,On hold,Tax details do not agree,2026-12-18,2027-01-31,29AABCS1180F1ZQ,,,inbox/bills/IWC-2 Inkwell.jpg
+CCS/1,ChromeChem Solutions,PO-25,2026-12-09,Chromic acid plating salt,300,kg,300,18,106200,2,Paid,,,2027-01-09,27AAKCS5521D1Z4,a7f3c91e5b20d84f6c1e93b7a0d2f45e8c61b9d3,AP-15,
+CCS-01,ChromeChem Solutions,PO-25,2026-12-18,Chromic acid plating salt,300,kg,300,18,106200,2,On hold,Receipt already used,2026-12-18,2027-01-17,27AAKCS5521D1Z4,a7f3c91e5b20d84f6c1e93b7a0d2f45e8c61b9d3,,inbox/bills/CCS-01 ChromeChem.jpg
+MTW-1,Mahalaxmi Tool Works,PO-26,2026-12-01,"Mould maintenance, tool T-114",1,job,120000,18,141600,2,On hold,No receipt for this service,2026-12-03,2027-01-30,27AAKCS5521D1Z4,,,inbox/bills/MTW-1 Mahalaxmi.jpg
+AR-3,Arvind Resins,PO-27,2026-11-18,Polycarbonate resin,1200,kg,250,18,354000,1,On hold,GST credit not confirmed,2026-12-14,2027-01-02,29AABCS1180F1ZQ,,,inbox/bills/AR-3 Arvind Resins.jpg
+KP-1,Kaveri Polymers,PO-28,2026-10-06,Chrome-plated bezel BZ-2201,3000,pcs,54,18,191160,1,Paid,,,,29AABCS1180F1ZQ,,AP-1,
+KP-2,Kaveri Polymers,PO-28,2026-10-10,Chrome-plated bezel BZ-2201,3000,pcs,54,18,191160,1,Paid,,,,29AABCS1180F1ZQ,,AP-2,
+KP-3,Kaveri Polymers,PO-28,2026-10-15,Chrome-plated bezel BZ-2201,3000,pcs,54,18,191160,1,Paid,,,,29AABCS1180F1ZQ,,AP-3,
+KP-4,Kaveri Polymers,PO-28,2026-10-21,Chrome-plated bezel BZ-2201,3000,pcs,54,18,191160,1,Paid,,,,29AABCS1180F1ZQ,,AP-4,
+KP-5,Kaveri Polymers,PO-28,2026-10-28,Chrome-plated bezel BZ-2201,3000,pcs,54,18,191160,1,Paid,,,,29AABCS1180F1ZQ,,AP-5,
+KP-6,Kaveri Polymers,PO-28,2026-11-03,Chrome-plated bezel BZ-2201,2500,pcs,54,18,159300,1,Paid,,,,29AABCS1180F1ZQ,,AP-6,
+KP-7,Kaveri Polymers,PO-28,2026-11-07,Chrome-plated bezel BZ-2201,2500,pcs,54,18,159300,1,Paid,,,,29AABCS1180F1ZQ,,AP-7,
+KP-8,Kaveri Polymers,PO-28,2026-11-12,Chrome-plated bezel BZ-2201,3000,pcs,54,18,191160,1,Paid,,,,29AABCS1180F1ZQ,,AP-8,
+KP-9,Kaveri Polymers,PO-28,2026-11-17,Chrome-plated bezel BZ-2201,2500,pcs,54,18,159300,1,Paid,,,,29AABCS1180F1ZQ,,AP-9,
+KP-10,Kaveri Polymers,PO-28,2026-11-21,Chrome-plated bezel BZ-2201,3000,pcs,54,18,191160,1,Paid,,,,29AABCS1180F1ZQ,,AP-10,
+KP-11,Kaveri Polymers,PO-28,2026-11-27,Chrome-plated bezel BZ-2201,2500,pcs,54,18,159300,1,Paid,,,,29AABCS1180F1ZQ,,AP-11,
+KP-12,Kaveri Polymers,PO-28,2026-12-02,Chrome-plated bezel BZ-2201,3000,pcs,54,18,191160,1,Paid,,,,29AABCS1180F1ZQ,,AP-12,
+KP-13,Kaveri Polymers,PO-28,2026-12-07,Chrome-plated bezel BZ-2201,3000,pcs,54,18,191160,1,Paid,,,,29AABCS1180F1ZQ,,AP-13,
+KP-14,Kaveri Polymers,PO-28,2026-12-11,Chrome-plated bezel BZ-2201,3000,pcs,54,18,191160,1,Paid,,,,29AABCS1180F1ZQ,,AP-14,
+SGF-1,Shree Ganesh Fasteners,PO-29,2026-12-13,"M6 flange bolt, zinc plated",10000,pcs,27,18,318600,1,On hold,Quantity differs from receipt,2026-12-16,2027-01-22,29AABCS1180F1ZQ,,,inbox/bills/SGF-1 Shree Ganesh.jpg
+BPC-1,Bharat Packaging Co,PO-30,2026-12-19,"Corrugated box, 5 ply",5000,pcs,42,5,220500,1,On hold,Quantity differs from receipt,2026-12-23,2027-02-04,29AABCS1180F1ZQ,,,inbox/bills/BPC-1 Bharat Packaging.jpg
+SPM-1,Sai Precision Moulds,PO-31,2026-12-14,"Bezel insert, ABS",2400,pcs,38,18,107616,1,On hold,Quantity differs from receipt,2026-12-18,2027-01-30,29AABCS1180F1ZQ,,,inbox/bills/SPM-1 Sai Precision.jpg
+DLP-1,Deccan Labels Pvt Ltd,PO-32,2026-12-09,Barcode label roll,420,rolls,310,18,153636,1,On hold,Quantity differs from receipt,2026-12-13,2027-01-25,29AABCS1180F1ZQ,,,inbox/bills/DLP-1 Deccan Labels.jpg
+HMF-1,Hosur Metal Finishers,PO-33,2026-12-17,"Zinc plating, job work",18000,pcs,6.5,18,138060,1,On hold,Quantity differs from receipt,2026-12-21,2027-02-02,29AABCS1180F1ZQ,,,inbox/bills/HMF-1 Hosur Metal.jpg
+KST-2,Karnataka Steel Traders,PO-34,2026-12-12,"Steel strip, 1.2 mm",3000,kg,88,18,311520,1,On hold,Quantity differs from receipt,2026-12-16,2027-01-13,29AABCS1180F1ZQ,,,inbox/bills/KST-2 Karnataka Steel.jpg
+JPC-1,Jyoti Plasto Chem,PO-35,2026-12-07,"Masterbatch, black",900,kg,215,18,228330,1,On hold,Quantity differs from receipt,2026-12-11,2027-01-23,29AABCS1180F1ZQ,,,inbox/bills/JPC-1 Jyoti Plasto.jpg
+VA-2,Vikas Adhesives,PO-36,2026-12-15,"Adhesive tape, 3 layer",320,rolls,680,18,256768,2,On hold,Quantity differs from receipt,2026-12-19,2027-01-31,27AAKCS5521D1Z4,,,inbox/bills/VA-2 Vikas Adhesives.jpg
+NC-1,Navkar Corrugators,PO-37,2026-12-10,Carton with divider,2500,pcs,56,5,147000,2,On hold,No goods receipt,2026-12-14,2027-01-26,27AAKCS5521D1Z4,,,inbox/bills/NC-1 Navkar Corrugators.jpg
+SNP-1,Shakti Nickel Products,PO-38,2026-12-18,Nickel anode,140,kg,1480,18,244496,2,On hold,Quantity differs from receipt,2026-12-22,2027-01-19,27AAKCS5521D1Z4,,,inbox/bills/SNP-1 Shakti Nickel.jpg
+PG-1,Prime Gaskets,PO-39,2026-12-13,Foam gasket,32000,pcs,3.8,18,143488,2,On hold,Quantity differs from receipt,2026-12-17,2027-01-29,27AAKCS5521D1Z4,,,inbox/bills/PG-1 Prime Gaskets.jpg
+BPC-2,Bharat Packaging Co,PO-40,2026-12-08,Corrugated corner pad,26000,pcs,4.5,18,138060,1,On hold,Tax details do not agree,2026-12-12,2027-01-24,29AABCS1180F1ZQ,,,inbox/bills/BPC-2 Bharat Packaging.jpg
+KST-3,Karnataka Steel Traders,PO-41,2026-12-16,Spring wire,1100,kg,132,18,171336,1,On hold,Quantity differs from receipt,2026-12-20,2027-01-17,29AABCS1180F1ZQ,,,inbox/bills/KST-3 Karnataka Steel.jpg
+VA-3,Vikas Adhesives,PO-42,2026-12-11,"Primer, 5 ltr",95,cans,1150,18,128915,2,On hold,Quantity differs from receipt,2026-12-15,2027-01-27,27AAKCS5521D1Z4,,,inbox/bills/VA-3 Vikas Adhesives.jpg
+DLP-2,Deccan Labels Pvt Ltd,PO-43,2026-12-19,Warning label set,9000,sets,22,18,233640,1,On hold,Quantity differs from receipt,2026-12-23,2027-02-04,29AABCS1180F1ZQ,,,inbox/bills/DLP-2 Deccan Labels.jpg
+SNP-2,Shakti Nickel Products,PO-44,2026-12-14,Brightener,500,ltr,640,18,377600,2,On hold,Quantity differs from receipt,2026-12-18,2027-01-15,27AAKCS5521D1Z4,,,inbox/bills/SNP-2 Shakti Nickel.jpg
+PG-2,Prime Gaskets,PO-45,2026-12-09,O-ring kit,1800,sets,74,18,157176,2,On hold,Quantity differs from receipt,2026-12-13,2027-01-25,27AAKCS5521D1Z4,,,inbox/bills/PG-2 Prime Gaskets.jpg
+INV-201,Pinnacle Mouldtech Pvt Ltd,PO-4398,2026-10-08,Chrome-plating substrate SUB-210,25000,pcs,20,18,590000,1,Paid,,,,29AABCS1180F1ZQ,,AP-50201,
+INV-202,Pinnacle Mouldtech Pvt Ltd,PO-4402,2026-10-14,ABS badge housing BH-118,5000,pcs,20,18,118000,1,Paid,,,,29AABCS1180F1ZQ,4b9e...77a0,AP-50202,
+INV-203,Pinnacle Mouldtech Pvt Ltd,PO-4410,2026-11-13,Injection-moulded panel PNL-560,10000,pcs,20,18,236000,1,"On hold, no owner",PO-4410 is a tooling order. No matching receipt,2026-11-14,2026-12-28,29AABCS1180F1ZQ,,,statements/Pinnacle/INV-203 tax invoice.jpg
+INV-204,Pinnacle Mouldtech Pvt Ltd,PO-4405,2026-11-18,Decorative plastic frame,7500,pcs,20,18,177000,1,Paid,,,,29AABCS1180F1ZQ,,AP-50204,
+SM-1,Shreeji Moulders Pvt Ltd,PO-66,2026-11-24,Blank ABS emblem substrate,14000,pcs,12.8,18,211456,1,Paid,,,,29AABCS1180F1ZQ,,,
+SM-2,Shreeji Moulders Pvt Ltd,PO-66,2026-12-03,Blank ABS emblem substrate,12000,pcs,12.8,18,181248,1,Paid,,,,29AABCS1180F1ZQ,,,
+SM-3,Shreeji Moulders Pvt Ltd,PO-66,2026-12-10,Blank ABS emblem substrate,15000,pcs,12.8,18,226560,1,Paid,,,,29AABCS1180F1ZQ,,,
+SM-4,Shreeji Moulders Pvt Ltd,PO-66,2026-12-16,Blank ABS emblem substrate,8000,pcs,12.8,18,120832,1,Paid,,,,29AABCS1180F1ZQ,,,

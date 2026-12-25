@@ -1,0 +1,36 @@
+part,supplier,rate,moq,pack,lead_days,approved,main,note
+ABS-121,Polychem Traders,152,2000,25,8,Yes,Yes,Rate contract TA-131
+ABS-121,Pune Resins Pvt Ltd,158,500,25,2,Yes,No,Approved by Apex and Sigma
+SUB-90,Shreeji Moulders Pvt Ltd,11.4,3000,500,9,Yes,Yes,Our tool T-88 is at this supplier
+SUB-90,Prime Moulds,12.1,2000,500,5,No,No,Trial parts. Apex has not approved them yet (PPAP open)
+SUB-LT,Shreeji Moulders Pvt Ltd,26,1500,250,9,Yes,Yes,Our tool T-91
+CAP-60,Shreeji Moulders Pvt Ltd,7.2,6000,1000,8,Yes,Yes,Our tool T-95
+FT-08,Adhetec Tapes Pvt Ltd,14.5,1000,50,7,Yes,Yes,Rate contract TA-140
+FT-08,Tapewell India,17.8,500,50,3,Yes,No,"Second source, approved by Apex. Small lots"
+FT-12,Adhetec Tapes Pvt Ltd,19,1000,50,7,Yes,Yes,Rate contract TA-140
+LN-01,Adhetec Tapes Pvt Ltd,3.1,2000,100,7,Yes,Yes,Rate contract TA-140
+PC-175,Polyfilm Industries,68,500,50,6,Yes,Yes,Group rate contract
+PET-100,Polyfilm Industries,31,500,50,6,Yes,Yes,Group rate contract
+ADH-467,Bondtech Adhesives,54,500,25,6,Yes,Yes,Rate contract
+INK-BK,Inkwell Coatings LLP,640,20,5,7,Yes,Yes,Price letter PR-118
+INK-WH,Inkwell Coatings LLP,690,20,5,7,Yes,Yes,Price letter PR-118
+INK-SL,Inkwell Coatings LLP,1450,10,1,8,Yes,Yes,Price letter PR-118
+PU-10,Resitech Polymers,415,50,10,6,Yes,Yes,Rate contract
+LAQ-1,Inkwell Coatings LLP,380,20,5,7,Yes,Yes,Price letter PR-118
+PRM-1,Bondtech Adhesives,510,10,1,6,Yes,Yes,Rate contract
+NI-SU,Galva Chem India,385,100,25,8,Yes,Yes,Rate contract
+NI-AN,Nickelon Metals,1620,50,5,6,Yes,Yes,Price follows LME nickel
+CR-AC,Galva Chem India,310,50,25,8,Yes,Yes,Rate contract
+CU-SU,Galva Chem India,265,100,25,8,Yes,Yes,Rate contract
+PLT-CL,Galva Chem India,140,200,25,7,Yes,Yes,Rate contract
+AL-05,Vardhman Alloys Pvt Ltd,318,300,10,10,Yes,Yes,Rate contract RC-AL-07
+CLIP-7,Om Clips and Springs,1.35,10000,1000,6,Yes,Yes,Rate contract
+CLIP-7,Sai Metal Forms,1.52,5000,1000,1,Yes,No,"Second source, keeps ready stock"
+SCR-4,Kiran Fasteners,0.62,10000,1000,9,Yes,Yes,Rate contract TA-098
+LEN-A7,Optimould Lenses,17.5,2000,250,6,Yes,Yes,Our tool T-102
+DOM-3,Kiran Fasteners,0.9,20000,1000,9,Yes,Yes,Rate contract TA-098
+CT-12,Navkar Corrugators,24,100,10,4,Yes,Yes,Plant 1
+CT-12,Shakti Packaging,24.5,100,10,4,Yes,No,Plant 2
+TR-30,Navkar Corrugators,9.5,500,50,5,Yes,Yes,Rate contract
+PB-02,Shakti Packaging,0.45,10000,1000,4,Yes,Yes,Rate contract
+LBL-1,Labelmart,0.22,5000,500,3,Yes,Yes,Rate contract

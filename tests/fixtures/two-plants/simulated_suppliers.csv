@@ -1,0 +1,9 @@
+supplier,po,part,lots,payment,ignores,slip,reject_pct,makes,reason,reason_hinglish,reason_hindi
+Adhetec Tapes Pvt Ltd,PO-288,FT-08,3000@2026-12-29 3000@2027-01-04,No,1,0,0,,Coating machine was down for three days,Coating machine teen din band thi,हमारी कोटिंग मशीन तीन दिन बंद थी
+Shreeji Moulders Pvt Ltd,PO-284,SUB-90,8000@2026-12-29 9000@2027-01-06,No,0,0,0,,"Mould T-88 broke, the repair takes time","Mould T-88 toot gaya hai, repair chal raha hai","मोल्ड टी-88 टूट गया है, रिपेयर चल रहा है"
+Polychem Traders,PO-281,ABS-121,4000@2026-12-28,Yes,0,0,0,,"Our old bill of ₹6,08,000 is not paid","Purana bill ₹6,08,000 abhi tak clear nahi hua",पुराना बिल अभी तक क्लियर नहीं हुआ
+Pune Resins Pvt Ltd,,ABS-121,1500@2026-12-29,No,0,0,0,5000,,,
+Tapewell India,,FT-08,800@2026-12-29,No,0,0,0,5000,,,
+Sai Metal Forms,,CLIP-7,60000@2026-12-30,No,0,0,0,50000,,,
+Vardhman Alloys Pvt Ltd,,AL-05,,No,0,2,0,,Truck was not available,Gaadi nahi mili,गाड़ी नहीं मिली
+Optimould Lenses,,LEN-A7,,No,0,0,9,,,,

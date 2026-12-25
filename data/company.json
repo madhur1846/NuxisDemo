@@ -1,0 +1,61 @@
+{
+ "name": "SJS Enterprises",
+ "version": 8,
+ "note": "Sample data. Every bill, person and amount is made up.",
+ "today": "2026-12-26",
+ "currency": "INR",
+ "plants": {
+  "1": {
+   "name": "Plant 1, Bengaluru",
+   "entity": "SJS Enterprises Ltd (sample)",
+   "gstin": "29AABCS1180F1ZQ"
+  },
+  "2": {
+   "name": "Plant 2, Pune",
+   "entity": "SJS Decoplast Pvt Ltd (sample)",
+   "gstin": "27AAKCS5521D1Z4"
+  }
+ },
+ "people": {
+  "rohan": {
+   "name": "Rohan Kulkarni",
+   "role": "Accounts payable head",
+   "decides": [
+    "bills",
+    "statements"
+   ],
+   "limit": 500000
+  },
+  "meera": {
+   "name": "Meera Iyer",
+   "role": "CFO",
+   "decides": [
+    "payments"
+   ],
+   "limit": null
+  },
+  "arun": {
+   "name": "Arun Desai",
+   "role": "Purchase head",
+   "decides": [
+    "orders"
+   ],
+   "limit": 1000000
+  },
+  "sanjay": {
+   "name": "Sanjay Rao",
+   "role": "IT administrator",
+   "decides": [],
+   "limit": 0
+  }
+ },
+ "teams": {
+  "Stores": "Ganesh Patil",
+  "Quality": "Lakshmi Menon",
+  "Purchase": "Arun Desai",
+  "Tax": "Neha Joshi",
+  "Sales": "Vivek Shetty",
+  "Costing": "Farah Khan",
+  "Planning": "Deepak Nair"
+ }
+}

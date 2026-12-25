@@ -1,0 +1,13 @@
+vendor,date,voucher,invoice,description,amount,balance
+Pinnacle Mouldtech Pvt Ltd,2026-10-01,OB-2026,,Opening balance,300000,300000
+Pinnacle Mouldtech Pvt Ltd,2026-10-08,AP-50201,INV-201,Vendor invoice,590000,890000
+Pinnacle Mouldtech Pvt Ltd,2026-10-08,WHT-201,INV-201,TDS on purchase of goods 0.1%,-500,889500
+Pinnacle Mouldtech Pvt Ltd,2026-10-14,AP-50202,INV-202,Vendor invoice,118000,1007500
+Pinnacle Mouldtech Pvt Ltd,2026-10-14,WHT-202,INV-202,TDS on purchase of goods 0.1%,-100,1007400
+Pinnacle Mouldtech Pvt Ltd,2026-10-20,PAY-120,,Payment,-300000,707400
+Pinnacle Mouldtech Pvt Ltd,2026-11-01,ADV-301,PO-4410,Advance: mould modification,-50000,657400
+Pinnacle Mouldtech Pvt Ltd,2026-11-18,AP-50204,INV-204,Vendor invoice,177000,834400
+Pinnacle Mouldtech Pvt Ltd,2026-11-18,WHT-204,INV-204,TDS on purchase of goods 0.1%,-150,834250
+Pinnacle Mouldtech Pvt Ltd,2026-11-28,PAY-312,INV-201,Payment,-554100,280150
+Pinnacle Mouldtech Pvt Ltd,2026-12-10,PAY-330,INV-204,Payment,-126850,153300
+Pinnacle Mouldtech Pvt Ltd,2026-12-15,PAY-331,INV-202,Payment,-117900,35400

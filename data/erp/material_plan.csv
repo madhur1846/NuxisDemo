@@ -1,0 +1,21 @@
+item,plan_run,type,reference,date,qty,unit
+ABS resin HI-121,2026-12-24 02:00,In stock,Warehouse RM-1,2026-12-24,7000,kg
+ABS resin HI-121,2026-12-24 02:00,Coming in,PO-63,2026-12-28,5000,kg
+ABS resin HI-121,2026-12-24 02:00,Coming in,PO-64,2027-01-04,3000,kg
+ABS resin HI-121,2026-12-24 02:00,Needed,January production (customer schedule changed 15-12),2027-01-01,-18000,kg
+ABS resin HI-121,2026-12-24 02:00,Safety stock,Item setting,,-3000,kg
+ABS resin HI-121,2026-12-24 02:00,To order,Planned order PL-77790,2027-01-05,6000,kg
+Blank ABS emblem substrate,2026-12-24 02:00,To order,Planned order PL-77815,2027-01-05,40000,pcs
+"M4x12 screw, zinc",2026-12-24 02:00,To order,Planned order PL-77801,2027-01-05,50000,pcs
+"Aluminium sheet AL-1100, 0.5 mm",2026-12-24 02:00,To order,Planned order PL-77804,2027-01-06,8000,kg
+Printed corrugated box,2026-12-24 02:00,To order,Planned order PL-77820,2027-01-06,20000,pcs
+Protective film PF-50,2026-12-24 02:00,To order,Planned order PL-77822,2027-01-08,50000,m
+Industrial adhesive BT-40,2026-12-24 02:00,To order,Planned order PL-77825,2027-01-08,2000,kg
+IMD film FILM-IMD-077 rev C,2026-12-24 02:00,Needed,Production PL-77812,2026-12-28,-20000,sheets
+IMD film FILM-IMD-077 rev C,2026-12-24 02:00,Coming in,"Schedule SA-IMD-22, release R-15, confirmed",2026-12-26,20000,sheets
+IMD film FILM-IMD-077 rev C,2026-12-24 02:00,To order,Nothing to order,,0,sheets
+"Steel strip, 1.2 mm",2026-12-24 02:00,To order,Planned order PL-77830,2027-01-07,4000,kg
+"Adhesive tape, 3 layer",2026-12-24 02:00,To order,Planned order PL-77831,2027-01-07,400,rolls
+Barcode label roll,2026-12-24 02:00,To order,Planned order PL-77833,2027-01-07,600,rolls
+"Corrugated box, 5 ply",2026-12-24 02:00,To order,Planned order PL-77834,2027-01-08,8000,pcs
+Nickel anode,2026-12-24 02:00,To order,Planned order PL-77836,2027-01-08,200,kg

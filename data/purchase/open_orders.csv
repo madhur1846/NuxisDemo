@@ -1,0 +1,5 @@
+po,part,plant,supplier,qty,rate,due,confirmed
+PO-2407,FT-08,1,Meridian Tapes,6000,15,2026-12-29,No
+PO-2391,PF-50,1,Clearview Films,6000,6.5,2026-12-23,No
+PO-2396,LN-01,1,Sunrise Coaters,5000,9,2026-12-23,Yes
+PO-2411,SUB-90,1,Kaveri Moulders,20000,11.4,2026-12-31,No

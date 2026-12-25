@@ -1,0 +1,7 @@
+payment,customer,date,billed,received,advice_file,plant
+RCPT-1,Apex Motors Ltd,2026-12-18,11800000,11548200,inbox/customer-payments/Apex payment advice 18-12-2026.jpg,1
+RCPT-2,Orion Auto Ltd,2026-12-16,4720000,4716000,,1
+RCPT-3,Vega Two-Wheelers Ltd,2026-12-15,2360000,2360000,,2
+RCPT-4,Nova Tractors Ltd,2026-12-12,1534000,1532700,,1
+RCPT-5,Kestrel Commercial Vehicles,2026-12-10,3186000,3183300,,2
+RCPT-6,Orion Auto Ltd,2026-12-09,885000,885000,,2

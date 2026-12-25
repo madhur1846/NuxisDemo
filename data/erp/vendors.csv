@@ -1,0 +1,30 @@
+vendor_code,vendor,city,gstin,msme,payment_terms_days,email
+V-2101,Pune Resins Pvt Ltd,Pune,27AADCP6610S1Z9,No,30,accounts@pune.example
+V-2102,Polyfilm Industries,Pune,27AAFCP4821K1Z3,No,45,accounts@polyfilm.example
+V-2103,Inkwell Coatings LLP,Pune,27AAKFI7733M1Z8,No,45,accounts@inkwell.example
+V-2104,ChromeChem Solutions,Pune,27AABCC9102P1Z1,No,30,accounts@chromechem.example
+V-2105,Mahalaxmi Tool Works,Pune,27AAQFM4410V1Z3,Not filled,60,accounts@mahalaxmi.example
+V-1101,Shree Ganesh Fasteners,Bengaluru,29AAGCS2210H1Z7,Small,45,accounts@shree.example
+V-1102,Kaveri Polymers,Mysuru,29AACCK5521J1Z2,No,45,accounts@kaveri.example
+V-1103,Arvind Resins,Vapi,24AAFCA9120L1Z5,No,45,accounts@arvind.example
+V-1104,Bharat Packaging Co,Bengaluru,29AAHFB3300C1Z4,Small,45,accounts@bharat.example
+V-1105,Sai Precision Moulds,Bengaluru,29AAKFS7781B1Z9,Micro,45,accounts@sai.example
+V-1106,Deccan Labels Pvt Ltd,Hyderabad,36AACCD1290E1Z6,No,45,accounts@deccan.example
+V-1107,Hosur Metal Finishers,Hosur,33AAEFH4410G1Z1,Small,45,accounts@hosur.example
+V-1108,Karnataka Steel Traders,Bengaluru,29AAJFK6502D1Z8,No,30,accounts@karnataka.example
+V-1109,Jyoti Plasto Chem,Vadodara,24AABCJ3381F1Z2,No,45,accounts@jyoti.example
+V-2106,Vikas Adhesives,Pune,27AADFV2207N1Z4,No,45,accounts@vikas.example
+V-2107,Navkar Corrugators,Pune,27AAGFN8813A1Z7,Small,45,accounts@navkar.example
+V-2108,Shakti Nickel Products,Pune,27AAICS4471R1Z0,No,30,accounts@shakti.example
+V-2109,Prime Gaskets,Nashik,27AAKFP1920T1Z3,Micro,45,accounts@prime.example
+V-1042,Pinnacle Mouldtech Pvt Ltd,Pune,27AAHCP4417K1Z2,Small,45,accounts@pinnacle.example
+V-30144,Kiran Fasteners,Bengaluru,29AAEFK2231P1Z5,No,45,accounts@kiran.example
+V-30217,Shreeji Moulders Pvt Ltd,Bengaluru,29AAHCS9011Q1Z8,No,45,accounts@shreeji.example
+V-30088,Vardhman Alloys Pvt Ltd,Hosur,33AABCV7120M1Z6,No,30,accounts@vardhman.example
+V-30102,Polychem Traders,Chennai,33AAGCP5540K1Z9,No,45,accounts@polychem.example
+V-30321,Om Sai Cartons,Bengaluru,29AAFFO2281L1Z3,Small,60,accounts@om.example
+V-30355,Flexi Films,Bengaluru,29AABCF6610N1Z1,No,45,accounts@flexi.example
+V-30356,Surya Films,Bengaluru,29AAECS3345J1Z7,No,45,accounts@surya.example
+V-30410,Bondtech Adhesives,Chennai,33AACCB8890H1Z4,No,45,accounts@bondtech.example
+V-30512,Accura Toolings,Pune,27AAJCA1123E1Z6,No,30,accounts@accura.example
+V-30533,Graphix IMD Films,Mumbai,27AADCG4512F1Z8,No,45,accounts@graphix.example

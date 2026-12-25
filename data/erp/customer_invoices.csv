@@ -1,0 +1,6 @@
+invoice,customer,part,qty,rate,gst,dispatched,status
+SJS/26-27/4718,Apex Motors Ltd,AM-DP-1140 Dashboard panel,5000,100,18,2026-11-13,Paid with deduction
+SJS/26-27/4390,Apex Motors Ltd,AM-OV-3310 Cluster overlay,10000,100,18,2026-10-24,Paid with deduction
+SJS/26-27/4102,Apex Motors Ltd,AM-EM-1190 Side panel emblem,19200,62,18,2026-09-14,Paid
+SJS/26-27/4355,Apex Motors Ltd,AM-EM-1190 Side panel emblem,19200,62,18,2026-10-19,Paid
+SJS/26-27/4690,Apex Motors Ltd,AM-EM-1190 Side panel emblem,19200,62,18,2026-11-10,Paid

@@ -1,0 +1,12 @@
+part,supplier,rate,moq,pack,lead_days,approved,main,note
+FT-08,Meridian Tapes,15,3000,500,8,Yes,Yes,"Rate contract RC-101, until 31 Mar 2027"
+FT-08,Eastgate Adhesives,18,2100,100,8,Yes,No,"Rate contract RC-118, until 31 Mar 2027"
+FT-08,Orbit Tapes,17.5,2100,100,8,Yes,No,"Rate contract RC-122, until 31 Mar 2027"
+FT-08,Quickfix Traders,13,500,50,2,No,No,Apex Motors has not approved this tape
+SUB-90,Kaveri Moulders,11.4,5000,500,9,Yes,Yes,"Rate contract RC-104, our tool T-88"
+NB-20,Kaveri Moulders,4.2,10000,1000,9,Yes,Yes,Rate contract RC-104
+LN-01,Sunrise Coaters,9,2000,500,6,Yes,Yes,"Rate contract RC-107, until 31 Mar 2027"
+PF-50,Clearview Films,6.5,1000,100,7,Yes,Yes,"Rate contract RC-109, until 31 Mar 2027"
+PF-50,Lakeside Films,7.8,500,100,7,Yes,No,"Rate contract RC-119, until 31 Mar 2027"
+OF-25,Clearview Films,118,500,50,8,Yes,Yes,"Rate contract RC-109, until 31 Mar 2027"
+INK-4,Colourline Inks,1450,20,5,10,Yes,Yes,"Rate contract RC-112, until 31 Mar 2027"

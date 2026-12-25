@@ -1,0 +1,13 @@
+{
+ "name": "Northstar Components",
+ "note": "A fictional company. Every supplier, person, order and amount is made up.",
+ "today": "2026-12-28",
+ "story": true,
+ "plants": {
+  "1": {
+   "name": "Plant 1",
+   "entity": "Northstar Components (fictional)",
+   "gstin": "Sample"
+  }
+ }
+}

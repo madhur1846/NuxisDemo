@@ -1,0 +1,37 @@
+{
+  "name": "nuxis-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NuxisAI demo: AI agents that do supplier bills, customer payments, supplier statements and order checks by themselves.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "dev": "concurrently -k -n server,web \"tsx watch server/index.ts\" \"vite web\"",
+    "build": "vite build web",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "check-agent": "tsx scripts/check-agent.ts",
+    "reset": "tsx scripts/reset.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "express": "^5.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.16",
+    "vite": "^8.4.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "concurrently": "^10.1.0",
+    "typescript": "^7.1.2"
+  }
+}

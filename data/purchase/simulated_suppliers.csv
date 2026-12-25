@@ -1,0 +1,8 @@
+supplier,po,part,lots,payment,ignores,slip,reject_pct,makes,waits,reason,reason_hinglish,reason_hindi
+Meridian Tapes,PO-2407,FT-08,3000@2026-12-28 3000@2027-01-02,No,0,0,0,0,Yes,Our coating machine was down for three days,,
+Eastgate Adhesives,,FT-08,3000@2026-12-29,No,0,0,0,0,,,,
+Orbit Tapes,,FT-08,2100@2026-12-30,No,0,0,0,0,,,,
+Clearview Films,PO-2391,PF-50,6000@2026-12-28,No,0,0,0,0,,The film roll is stuck at the port,Film roll port par atka hai,
+Lakeside Films,,PF-50,1500@2026-12-21,No,0,0,0,0,,,,
+Kaveri Moulders,PO-2411,SUB-90,20000@2026-12-30,No,0,0,0,0,,,,
+Sunrise Coaters,PO-2396,LN-01,5000@2026-12-22,No,0,0,10,0,,,,

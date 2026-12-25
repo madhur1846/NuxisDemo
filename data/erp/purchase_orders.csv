@@ -1,0 +1,53 @@
+po,vendor,item,qty,unit,rate,gst_pct,date,plant,buyer,status,note
+PO-21,Pune Resins Pvt Ltd,"ABS resin, high gloss",1000,kg,180,18,2026-11-28,2,A. Deshpande,Open,
+PO-22,Polyfilm Industries,Polycarbonate film 175 micron,5000,sheets,68,18,2026-12-02,2,A. Deshpande,Open,
+PO-23,Inkwell Coatings LLP,"UV screen ink, black",120,kg,480,18,2026-11-18,2,A. Deshpande,Open,
+PO-24,Inkwell Coatings LLP,"UV screen ink, white",500,kg,500,18,2026-12-05,2,A. Deshpande,Open,
+PO-25,ChromeChem Solutions,Chromic acid plating salt,300,kg,300,18,2026-11-26,2,A. Deshpande,Open,
+PO-26,Mahalaxmi Tool Works,"Mould maintenance, tool T-114",1,job,120000,18,2026-11-22,2,A. Deshpande,Open,
+PO-27,Arvind Resins,Polycarbonate resin,1200,kg,250,18,2026-11-04,1,R. Menon,Open,
+PO-28,Kaveri Polymers,Chrome-plated bezel BZ-2201,120000,pcs,54,18,2026-09-22,1,R. Menon,Open,
+PO-29,Shree Ganesh Fasteners,"M6 flange bolt, zinc plated",10000,pcs,27,18,2026-11-20,1,S. Rao,Open,
+PO-30,Bharat Packaging Co,"Corrugated box, 5 ply",5000,pcs,42,5,2026-12-04,1,S. Rao,Open,
+PO-31,Sai Precision Moulds,"Bezel insert, ABS",2400,pcs,38,18,2026-11-29,1,S. Rao,Open,
+PO-32,Deccan Labels Pvt Ltd,Barcode label roll,420,rolls,310,18,2026-11-24,1,S. Rao,Open,
+PO-33,Hosur Metal Finishers,"Zinc plating, job work",18000,pcs,6.5,18,2026-12-02,1,S. Rao,Open,
+PO-34,Karnataka Steel Traders,"Steel strip, 1.2 mm",3000,kg,88,18,2026-11-27,1,S. Rao,Open,
+PO-35,Jyoti Plasto Chem,"Masterbatch, black",900,kg,215,18,2026-11-22,1,S. Rao,Open,
+PO-36,Vikas Adhesives,"Adhesive tape, 3 layer",320,rolls,680,18,2026-11-30,2,A. Deshpande,Open,
+PO-37,Navkar Corrugators,Carton with divider,2500,pcs,56,5,2026-11-25,2,A. Deshpande,Open,
+PO-38,Shakti Nickel Products,Nickel anode,140,kg,1480,18,2026-12-03,2,A. Deshpande,Open,
+PO-39,Prime Gaskets,Foam gasket,32000,pcs,3.8,18,2026-11-28,2,A. Deshpande,Open,
+PO-40,Bharat Packaging Co,Corrugated corner pad,26000,pcs,4.5,5,2026-11-23,1,S. Rao,Open,
+PO-41,Karnataka Steel Traders,Spring wire,1100,kg,132,18,2026-12-01,1,S. Rao,Open,
+PO-42,Vikas Adhesives,"Primer, 5 ltr",95,cans,1150,18,2026-11-26,2,A. Deshpande,Open,
+PO-43,Deccan Labels Pvt Ltd,Warning label set,9000,sets,22,18,2026-12-04,1,S. Rao,Open,
+PO-44,Shakti Nickel Products,Brightener,500,ltr,640,18,2026-11-29,2,A. Deshpande,Open,
+PO-45,Prime Gaskets,O-ring kit,1800,sets,74,18,2026-11-24,2,A. Deshpande,Open,
+PO-46,Jyoti Plasto Chem,"Masterbatch, white",600,kg,230,18,2026-12-10,1,R. Menon,Open,
+PO-47,Vikas Adhesives,"Double side tape, 12 mm",800,rolls,145,18,2026-12-11,2,A. Deshpande,Open,
+PO-4398,Pinnacle Mouldtech Pvt Ltd,Chrome-plating substrate SUB-210,25000,pcs,20,18,2026-09-25,1,R. Iyer,Closed,
+PO-4401,Pinnacle Mouldtech Pvt Ltd,Injection-moulded panel PNL-560,10000,pcs,20,18,2026-10-28,1,R. Iyer,Open,
+PO-4402,Pinnacle Mouldtech Pvt Ltd,ABS badge housing BH-118,5000,pcs,20,18,2026-10-01,1,R. Iyer,Closed,Rate firm till 31-03-2027. No amendments
+PO-4405,Pinnacle Mouldtech Pvt Ltd,Decorative plastic frame,7500,pcs,20,18,2026-11-02,1,R. Iyer,Closed,
+PO-4410,Pinnacle Mouldtech Pvt Ltd,Mould modification (tooling),1,job,150000,18,2026-10-25,1,R. Iyer,Open,Advance ADV-301 paid
+PO-1,Kiran Fasteners,"M4x12 screw, zinc",50000,pcs,0.62,18,2026-12-24,1,S. Rao,Waiting for approval,Price list TA-098
+PO-2,Shreeji Moulders Pvt Ltd,Blank ABS emblem substrate,40000,pcs,12.8,18,2026-12-24,1,R. Menon,Waiting for approval,Price list TA-114
+PO-3,Vardhman Alloys Pvt Ltd,"Aluminium sheet AL-1100, 0.5 mm",8000,kg,290,18,2026-12-24,1,K. Iyer,Waiting for approval,Copied from PO-61
+PO-4,Polychem Traders,ABS resin HI-121,10000,kg,155,18,2026-12-24,1,R. Menon,Waiting for approval,Price list TA-131. Quantity from ABS_plan_Dec_v2.xlsx
+PO-5,Om Sai Cartons,Printed corrugated box,20000,pcs,18,5,2026-12-24,1,S. Rao,Waiting for approval,Price list TA-140
+PO-6,Flexi Films,Protective film PF-50,50000,m,7.8,18,2026-12-24,1,K. Iyer,Waiting for approval,No price list
+PO-7,Bondtech Adhesives,Industrial adhesive BT-40,2000,kg,250,18,2026-12-24,1,S. Rao,Waiting for approval,Price list TA-122
+PO-8,Accura Toolings,"Mould insert kit, TP-26-031",1,set,960000,18,2026-12-24,1,A. Shetty,Waiting for approval,"Quotation QT-AT-0915, requisition PR-5521"
+PO-9,Graphix IMD Films,IMD film FILM-IMD-077 rev C,20000,sheets,12,18,2026-12-24,1,A. Shetty,Waiting for approval,Schedule SA-IMD-22. Raised from an Excel list
+PO-10,Karnataka Steel Traders,"Steel strip, 1.2 mm",4000,kg,88,18,2026-12-24,1,K. Iyer,Waiting for approval,Price list TA-101
+PO-11,Vikas Adhesives,"Adhesive tape, 3 layer",400,rolls,680,18,2026-12-24,2,A. Deshpande,Waiting for approval,Price list TA-118
+PO-12,Deccan Labels Pvt Ltd,Barcode label roll,600,rolls,310,18,2026-12-24,1,S. Rao,Waiting for approval,Price list TA-107
+PO-13,Bharat Packaging Co,"Corrugated box, 5 ply",8000,pcs,42,5,2026-12-24,1,S. Rao,Waiting for approval,Price list TA-103
+PO-14,Shakti Nickel Products,Nickel anode,200,kg,1480,18,2026-12-24,2,A. Deshpande,Waiting for approval,Price list TA-126
+PO-61,Vardhman Alloys Pvt Ltd,"Aluminium sheet AL-1100, 0.5 mm",6000,kg,290,18,2026-11-06,1,K. Iyer,Received,"Contract RC-AL-07, November price"
+PO-62,Vardhman Alloys Pvt Ltd,"Aluminium sheet AL-1100, 0.5 mm",3000,kg,290,18,2026-12-01,1,K. Iyer,Open,Copied from PO-61
+PO-63,Polychem Traders,ABS resin HI-121,5000,kg,155,18,2026-11-20,1,R. Menon,Open,Arrives 28-12-2026
+PO-64,Polychem Traders,ABS resin HI-121,3000,kg,155,18,2026-12-08,1,R. Menon,Open,Arrives 04-01-2027
+PO-65,Accura Toolings,"Mould body, TP-26-031",1,set,940000,18,2026-12-04,1,A. Shetty,Approved,"Quotation QT-AT-0915, requisition PR-5521"
+PO-66,Shreeji Moulders Pvt Ltd,Blank ABS emblem substrate,49000,pcs,12.8,18,2026-11-15,1,R. Menon,Closed,Price list TA-114

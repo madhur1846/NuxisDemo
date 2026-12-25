@@ -1,0 +1,9 @@
+product,part,per,scrap_pct
+EM-90,FT-08,0.25,0
+EM-90,SUB-90,1,0
+EM-90,LN-01,0.03,0
+NP-20,NB-20,1,0
+NP-20,LN-01,0.03,0
+OV-A7,OF-25,0.05,0
+OV-A7,INK-4,0.002,0
+OV-A7,PF-50,0.1,0

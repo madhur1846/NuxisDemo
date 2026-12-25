@@ -1,0 +1,29 @@
+{
+ "note": "The order in which the agent takes up work in the demo. Anything not listed comes after.",
+ "order": [
+  "BPC-1",
+  "SPM-1",
+  "PRP-1",
+  "DLP-1",
+  "SGF-1",
+  "PO-28",
+  "HMF-1",
+  "IWC-1",
+  "KST-2",
+  "CCS-01",
+  "PF-1",
+  "JPC-1",
+  "AR-3",
+  "NC-1",
+  "MTW-1",
+  "VA-2",
+  "IWC-2",
+  "Apex Motors Ltd",
+  "PO-1",
+  "PO-2",
+  "PO-10",
+  "PO-3",
+  "PO-11",
+  "PO-4"
+ ]
+}

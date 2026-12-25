@@ -1,0 +1,8 @@
+code,name,unit,group,check_days,safety_days,cost,cover_days
+FT-08,Foam tape 0.8 mm,m,Tape,1,0,15,10
+SUB-90,Emblem blank 90 mm,pcs,Moulded parts,1,0,11.4,8
+NB-20,Name plate blank,pcs,Moulded parts,1,1,4.2,10
+LN-01,Release liner,m,Liner,1,1,9,10
+PF-50,Protective film 50 micron,m,Film,1,1,6.5,10
+OF-25,Overlay film 0.25 mm,sheet,Film,1,1,118,12
+INK-4,Silver ink,kg,Ink,0,1,1450,14

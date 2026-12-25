@@ -1,0 +1,29 @@
+{
+ "note": "Stand-in for real colleagues in the demo. In a pilot these are real replies from Teams or email.",
+ "after_seconds": 20,
+ "replies": {
+  "HMF-1": {
+   "from": "Ganesh Patil, Stores",
+   "text": "Counted again. 17,640 pcs came. The supplier's challan also says 17,640.",
+   "confirms_count": true
+  },
+  "NC-1": {
+   "from": "Ganesh Patil, Stores",
+   "text": "The cartons came on 21 Dec. I have entered the receipt now: 2,500 pcs, all good.",
+   "receipt": {
+    "receipt": "GRN-37",
+    "received": 2500,
+    "accepted": 2500
+   }
+  },
+  "PG-2": {
+   "from": "Ganesh Patil, Stores",
+   "text": "One bag was behind the rack. 1,800 sets in total. Receipt corrected.",
+   "receipt": {
+    "receipt": "GRN-38",
+    "received": 36,
+    "accepted": 36
+   }
+  }
+ }
+}

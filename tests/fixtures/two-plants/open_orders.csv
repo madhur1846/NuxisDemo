@@ -1,0 +1,50 @@
+po,part,plant,supplier,qty,rate,due,confirmed
+PO-288,FT-08,1,Adhetec Tapes Pvt Ltd,6000,14.5,2026-12-29,Yes
+PO-310,FT-08,2,Adhetec Tapes Pvt Ltd,4900,14.5,2026-12-29,Yes
+PO-311,FT-12,2,Adhetec Tapes Pvt Ltd,7550,19,2026-12-29,No
+PO-322,LN-01,1,Adhetec Tapes Pvt Ltd,9500,3.1,2026-12-29,Yes
+PO-326,NI-SU,2,Galva Chem India,150,385,2026-12-29,Yes
+PO-281,ABS-121,2,Polychem Traders,4000,152,2026-12-30,Yes
+PO-284,SUB-90,1,Shreeji Moulders Pvt Ltd,17000,11.4,2026-12-30,No
+PO-315,INK-SL,1,Inkwell Coatings LLP,32,1450,2026-12-30,Yes
+PO-324,LN-01,2,Adhetec Tapes Pvt Ltd,3400,3.1,2026-12-30,No
+PO-325,NI-AN,2,Nickelon Metals,125,1620,2026-12-30,Yes
+PO-330,PC-175,2,Polyfilm Industries,950,68,2026-12-30,Yes
+PO-279,CR-AC,2,Galva Chem India,400,310,2026-12-31,Yes
+PO-301,ADH-467,1,Bondtech Adhesives,2375,54,2026-12-31,Yes
+PO-303,AL-05,2,Vardhman Alloys Pvt Ltd,450,318,2026-12-31,Yes
+PO-308,CU-SU,2,Galva Chem India,125,265,2026-12-31,Yes
+PO-309,DOM-3,1,Kiran Fasteners,85000,0.9,2026-12-31,Yes
+PO-312,INK-BK,1,Inkwell Coatings LLP,95,640,2026-12-31,Yes
+PO-317,INK-WH,2,Inkwell Coatings LLP,40,690,2026-12-31,No
+PO-329,PC-175,1,Polyfilm Industries,1700,68,2026-12-31,Yes
+PO-332,PET-100,1,Polyfilm Industries,1100,31,2026-12-31,Yes
+PO-333,PET-100,2,Polyfilm Industries,900,31,2026-12-31,No
+PO-335,PRM-1,1,Bondtech Adhesives,27,510,2026-12-31,Yes
+PO-304,CAP-60,1,Shreeji Moulders Pvt Ltd,19000,7.2,2027-01-01,Yes
+PO-314,INK-BK,2,Inkwell Coatings LLP,50,640,2027-01-01,Yes
+PO-316,INK-SL,2,Inkwell Coatings LLP,19,1450,2027-01-01,No
+PO-318,LAQ-1,2,Inkwell Coatings LLP,60,380,2027-01-01,Yes
+PO-334,PLT-CL,2,Galva Chem India,375,140,2027-01-01,Yes
+PO-337,SCR-4,2,Kiran Fasteners,49000,0.62,2027-01-01,No
+PO-338,SUB-LT,1,Shreeji Moulders Pvt Ltd,3250,26,2027-01-01,No
+PO-290,CLIP-7,2,Om Clips and Springs,95000,1.35,2027-01-02,Yes
+PO-305,CT-12,1,Navkar Corrugators,270,24,2027-01-02,Yes
+PO-307,CT-12,2,Shakti Packaging,530,24.5,2027-01-02,Yes
+PO-321,LEN-A7,1,Optimould Lenses,12250,17.5,2027-01-02,No
+PO-328,PB-02,2,Shakti Packaging,36000,0.45,2027-01-02,Yes
+PO-340,TR-30,2,Navkar Corrugators,500,9.5,2027-01-02,No
+PO-291,PU-10,2,Resitech Polymers,170,415,2027-01-04,Yes
+PO-319,LBL-1,1,Labelmart,5000,0.22,2027-01-04,No
+PO-320,LBL-1,2,Labelmart,5000,0.22,2027-01-04,Yes
+PO-327,PB-02,1,Shakti Packaging,42000,0.45,2027-01-04,No
+PO-339,TR-30,1,Navkar Corrugators,950,9.5,2027-01-04,Yes
+PO-295,SUB-90,1,Shreeji Moulders Pvt Ltd,16000,11.4,2027-01-09,Yes
+PO-296,FT-08,1,Adhetec Tapes Pvt Ltd,8000,14.5,2027-01-09,Yes
+PO-331,PC-175,2,Polyfilm Industries,950,68,2027-01-09,Yes
+PO-293,ABS-121,2,Polychem Traders,4500,152,2027-01-11,Yes
+PO-302,ADH-467,1,Bondtech Adhesives,2475,54,2027-01-12,Yes
+PO-306,CT-12,1,Navkar Corrugators,270,24,2027-01-13,Yes
+PO-323,LN-01,1,Adhetec Tapes Pvt Ltd,7200,3.1,2027-01-13,Yes
+PO-313,INK-BK,1,Inkwell Coatings LLP,45,640,2027-01-15,Yes
+PO-336,PRM-1,1,Bondtech Adhesives,20,510,2027-01-15,Yes
