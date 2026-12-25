@@ -70,7 +70,7 @@ export function Live({ asking, show }: { /** Ask AI is open. */ asking: boolean;
   useEffect(() => { left.current?.scrollTo({ top: on && !look && shown === 'ask' ? left.current.scrollHeight : 0, behavior: shown === 'ask' && on ? 'smooth' : 'auto' }); }, [shown, look?.step, on ? place.said : 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!w) return <div className="lx"><header><h1>Live agent</h1></header><p className="empty">Nothing to do. No material is short.</p></div>;
-  const start = async () => { setLook(null); held.current = false; if (!fresh && done) { if (!(await run(() => post('p/reset')))) return; set({ id: w.id, at: 0, said: 0, on: true, read: false }); return; } set({ on: true }); };
+  const start = async () => { setLook(null); held.current = false; if (!fresh && done) { if (!(await run(() => post('p/reset')))) return; const head = state.people.find((x) => x.decides.includes('orders')); if (head) setMe(head.id); set({ id: w.id, at: 0, said: 0, on: true, read: false }); return; } set({ on: true }); };
   const text = told(p, w), boss = state.people.find((x) => x.id === w.approver), step = look?.step !== undefined ? w.steps[look.step] : undefined, role = step && step.who !== 'Person' ? step.who : shown === 'send' && moved ? 'Shortage agent' : WHO[shown], m = member(role);
   const you = act === 'decide' && open && !look;
   return <div className={`lx${on ? ' on' : ''}`}>
@@ -79,7 +79,6 @@ export function Live({ asking, show }: { /** Ask AI is open. */ asking: boolean;
       <div className="lx-who"><i className={role === 'You' ? 'you' : ''}><Icon name={m?.icon ?? 'people'} size={18} /></i><div><b>{role === 'You' ? boss?.name ?? 'You' : role}</b><small>{step ? 'What it did exactly' : text[shown].job}</small></div>{!step && on && !look && !you && <i className="sp1" />}</div>
       <div className={`lx-s${still ? ' still' : ''}${before ? ' pre' : ''}`} key={`${shown}-${look?.step ?? ''}`}>{step ? <StepView w={w} s={step} /> : <Scene act={shown} w={w} talks={still && has('ways') ? talks : talks.slice(0, place.said)} all={talks} />}</div>
       {step && <button className="lk lx-b" onClick={() => setLook({ act: look!.act })}>Back</button>}
-      {you && boss && boss.id !== me.id && <p className="nt am">{boss.name} decides this one. <button className="lk" onClick={() => setMe(boss.id)}>Look as {boss.name.split(' ')[0]}</button></p>}
     </div>
     <aside className="lx-r"><h2>AI Purchase Executive</h2><p className="so">It gives the work to its agents, one after the other.</p>
       <ol className="flow">{ACTS.map((a, i) => { const told = has(a) && i <= at && !before, now = i === at && !done, cur = shown === a, steps = w.steps.map((s, k) => ({ s, k })).filter(({ s, k }) => actOf(s, w.steps.slice(0, k)) === a), ends = !now || (a === 'ask' ? heard && has('ways') : a === 'decide' ? !open && !!w.approved_by : a === 'send' ? moved || has('goods') : a === 'goods' ? false : !on);
@@ -144,7 +143,23 @@ function Decision({ w }: { w: Work }) {
   if (!way) return <p className="px-big">No way helps in time. Please tell the customer early.</p>;
   return <><p className="px-big">{buy ? <>{w.approved_by ? 'Approved: ' : 'Buy '}<b>{num(buy.qty)} {unit} from {buy.supplier}</b>{w.approved_by ? '.' : '?'} {way.covers ? 'Then the line keeps running.' : `${num(way.left)} ${unit} still stay missing.`}</> : laterText(way) ? <>{w.approved_by ? 'Approved: make ' : 'Make '}<b>{laterText(way)}</b>{w.approved_by ? '.' : '?'} {way.covers ? 'Then the line keeps running, and nothing is bought.' : ''}</> : way.chosen.map((c) => c.title).join('. ')}</p>
     <div className="px-money lx-m"><span>Extra cost<b>{inr(way.cost)}</b></span><span title="Goods that could not be made in time. The customer may still take them later.">Sales at risk without it<b>{inr(w.before?.heldUp ?? 0)}</b></span><Approve w={w} /></div>
-    {wrote && <p className="px-wrote"><Icon name="talk" size={16} />{wrote}</p>}<LateGoods way={way} />{way.covers && <Tight w={w} />}{w.status === 'needs_you' && <GuideBar w={w} spot="decide" />}</>;
+    {wrote && <p className="px-wrote"><Icon name="talk" size={16} />{wrote}</p>}<LateGoods way={way} /><Reasons w={w} />{way.covers && <Tight w={w} />}{w.status === 'needs_you' && <GuideBar w={w} spot="decide" />}</>;
+}
+
+/** Why this plan, in a few lines. Every amount is shown with the sum behind it. */
+function Reasons({ w }: { w: Work }) {
+  const p = useP(), l = w.before, way = w.ways[w.pick], unit = unitOf(p, w.part), name = nameOf(p, w.part).toLowerCase(); if (!l || l.stop < 0) return null;
+  const rate = (s: string) => p.sources.find((x) => x.part === w.part && x.supplier === s)?.rate ?? 0, usual = p.sources.find((s) => s.part === w.part && s.main), own = l.coming.filter((c) => c.po === w.po), late = own.filter((c) => c.usable > l.days[l.stop]), sum = (x: { qty: number }[]) => x.reduce((a, c) => a + c.qty, 0);
+  const buys = way.chosen.filter((c) => c.kind === 'other_source'), rest = way.chosen.filter((c) => c.kind !== 'other_source' && c.cost > 0), not = w.options.filter((o) => o.kind === 'other_source' && !way.chosen.some((c) => c.supplier === o.supplier) && (o.no || o.why)), first = buys[0];
+  const row = (head: string, text: React.ReactNode) => <div><dt>{head}</dt><dd>{text}</dd></div>;
+  return <dl className="lx-why">
+    {row('The problem', <>{late.length > 0 && <>{late[0].from} sends {num(sum(late))} of {num(sum(own))} {unit} late. </>}{lineOf(p, w)?.name} runs out of {name} on {dayName(l.days[l.stop])}, {d1(l.days[l.stop])}.</>)}
+    {l.pieces.length > 0 && row('Sales at risk', <>{l.pieces.map((x) => { const q = p.products.find((y) => y.code === x.product)!; return `${num(x.qty)} ${q.name} for ${q.customer} cannot be made in time. ${num(x.qty)} × ₹${num(q.price)} = ${inr(x.qty * q.price)}`; }).join('. ')}.</>)}
+    {way.cost > 0 ? row(`Why ${inr(way.cost)} extra`, <>{buys.map((c) => { const more = Math.round((rate(c.supplier) - (usual?.rate ?? 0)) * 100) / 100; return <span key={c.id}>{c.supplier} takes ₹{rate(c.supplier)} for 1 {unit}. {usual?.supplier}, the usual supplier, takes ₹{usual?.rate}. {more > 0 ? <>That is ₹{more} more, and ₹{more} × {num(c.qty)} {unit} = <b>{inr(c.cost)}</b>. </> : null}</span>; })}{rest.map((c) => <span key={c.id}>{c.title}: <b>{inr(c.cost)}</b>. </span>)}</>) : row('Why no extra cost', 'Nothing is bought at a higher price, and the line is not changed more often than now.')}
+    {way.buy > 0 && row('The full bill', <>{buys.map((c) => `${num(c.qty)} ${unit} × ₹${rate(c.supplier)}`).join(' + ')} = <b>{inr(way.buy)}</b>, before tax.{way.cost > 0 && !rest.length ? ` The ${inr(way.cost)} are already in it.` : ''}</>)}
+    {first && l.days[first.from] && row('When it comes', <>It can be used from {dayName(l.days[first.from])}, {d1(l.days[first.from])}{first.from === l.stop ? ', the same day it runs out' : ''}. The day for the quality test is counted.</>)}
+    {first && not.length > 0 && row('Why nobody else', <>{not.map((o) => <span key={o.id} className="who"><b>{o.supplier}:</b> {(o.no || o.why || '').replace(/\.$/, '')}.</span>)}</>)}
+  </dl>;
 }
 
 /* ---------- the production plan was changed, nothing was bought ---------- */

@@ -183,3 +183,7 @@
 .px-try{margin:6px 0 0;padding:0;list-style:none}.gd .px-try li,.px-try li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:9px;padding:9px 0;border-bottom:1px solid var(--line2);line-height:1.4}.gd .px-try li::before{display:none}.px-try svg{margin-top:3px;color:var(--soft)}.px-try .ok svg{color:var(--grn)}.px-try b{display:block;font-weight:500;font-size:14.500px}.px-try small{font-size:13.5px;color:var(--soft)}
 .px .px-late,.px-late{margin:18px 0 0;padding:14px 18px 13px;border-radius:12px;background:#fdf6e7}.px .px-late h2,.px-late h2{margin:0 0 6px;padding:0;font-size:15px;font-weight:600}.px-late table{width:100%;border-collapse:collapse;font-size:14.500px}.px-late th{padding:5px 0;color:#7a6a45;font-weight:400;font-size:13px;text-align:left}.px-late td{padding:7px 0;border-top:1px solid #efe3c6}.px-late td b{font-weight:600}.px-late .n{text-align:right}.px-late p{margin:9px 0 0;font-size:13.5px;color:#6d5a2c}
 @media(max-width:900px){.px-set{grid-template-columns:1fr;gap:5px}.px-choose>.b{margin-left:0}}
+
+/* why this plan */
+.lx-why{margin:18px 0 0;border-top:1px solid var(--line)}.lx-why>div{display:grid;grid-template-columns:158px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line2);line-height:1.5;font-size:14.500px}.lx-why dt{color:var(--soft)}.lx-why dd{margin:0}.lx-why dd b{font-weight:600}.lx-why .who{display:block}
+@media(max-width:900px){.lx-why>div{grid-template-columns:1fr;gap:2px}}

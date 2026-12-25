@@ -21,9 +21,9 @@ export function WorkPage({ id }: { id: string }) {
 const ICON: Record<Chosen['kind'], string> = { check_lot: 'check', transfer: 'truck', special: 'truck', other_source: 'orders', new_order: 'orders', payment: 'payments', swap: 'statements', later: 'today' };
 /** The yes. Only the person who may decide sees the button. */
 export function Approve({ w }: { w: Work }) {
-  const { me, state, run } = useApp(), [busy, setBusy] = useState(false), who = state.people.find((x) => x.id === w.approver);
+  const { me, state, run, setMe } = useApp(), [busy, setBusy] = useState(false), who = state.people.find((x) => x.id === w.approver);
   if (w.status !== 'needs_you') return w.approved_by ? <em>Approved by {w.approved_by}</em> : null;
-  if (w.approver !== me.id) return <em>{who?.name}, {who?.role}, decides. You are looking as {me.name}.</em>;
+  if (w.approver !== me.id) return <em>{who?.name}, {who?.role}, decides this. <button className="lk" onClick={() => who && setMe(who.id)}>Look as {who?.name.split(' ')[0]}</button></em>;
   return <button className="b p" disabled={busy} onClick={async () => { setBusy(true); await run(() => post('p/approve', { id: w.id, user: me.id }), 'Approved. The agent is doing it.'); setBusy(false); }}>Approve this plan</button>;
 }
 
