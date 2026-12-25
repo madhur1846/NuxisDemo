@@ -64,6 +64,8 @@ export function Live({ asking, show }: { /** Ask AI is open. */ asking: boolean;
   const open = w?.status === 'needs_you', turn = ACTS.indexOf('decide');
   const was = useRef(open); // A yes lets the flow go on, also when it was stopped.
   useEffect(() => { if (open && place.at > turn) set({ at: turn }); if (was.current && !open && place.at === turn) set({ on: true }); was.current = open; }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Somebody may look at an earlier part while the agents go on. When they need a yes, the decision opens.
+  useEffect(() => { if (on && act === 'decide' && open) setLook(null); }, [act, open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (on && !look) here.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [on, act, look]);
 
   // A new problem that stops no line opens no case.
@@ -91,7 +93,7 @@ export function Live({ asking, show }: { /** Ask AI is open. */ asking: boolean;
   return <div className={`lx${on ? ' on' : ''}`}>
     <header><h1>Live agent</h1><Simulated /><span className="so">{dayName(p.day)}, {d1(p.day)}</span><div className="ac">{done && !waits && <span className="gn"><Icon name="check" size={16} />Finished</span>}{you ? <span className="so">Waits for you</span> : on ? (<button className="b" onClick={() => set({ on: false })}>Pause</button>) : <button className="b p" onClick={start}>{trouble ? 'Start the agent' : waits ? 'Go on' : done ? 'Start from the beginning' : at > 0 || place.on ? 'Go on' : 'Start the agent'}</button>}</div></header>
     <div className="lx-l" ref={left}>
-      <div className="lx-who"><i className={role === 'You' ? 'you' : ''}><Icon name={m?.icon ?? 'people'} size={18} /></i><div><b>{role === 'You' ? boss?.name ?? 'You' : role}</b><small>{before && trouble ? 'Has not started yet' : step ? 'What it did exactly' : text[shown].job}</small></div>{!step && on && !look && !you && <i className="sp1" />}</div>
+      <div className="lx-who"><i className={role === 'You' ? 'you' : ''}><Icon name={m?.icon ?? 'people'} size={18} /></i><div><b>{role === 'You' ? boss?.name ?? 'You' : role}</b><small>{before && trouble ? 'Has not started yet' : step ? 'What it did exactly' : text[shown].job}</small></div>{look && on ? <button className="b" onClick={() => setLook(null)}>Back to live</button> : !step && on && !you && <i className="sp1" />}</div>
       <div className={`lx-s${still ? ' still' : ''}${before ? ' pre' : ''}`} key={`${shown}-${look?.step ?? ''}`}>{before && trouble ? <div className="lx-new"><span className="s needs">New problem</span><p className="px-big">{p.hit!.title}</p><p>{p.hit!.text}</p><p className="so">Press “Start the agent” to see what the agents do about it.</p></div> : step ? <StepView w={w} s={step} /> : <Scene act={shown} w={w} talks={still && has('ways') ? talks : talks.slice(0, place.said)} all={talks} />}</div>
       {step && <button className="lk lx-b" onClick={() => setLook({ act: look!.act })}>Back</button>}
     </div>
@@ -100,7 +102,7 @@ export function Live({ asking, show }: { /** Ask AI is open. */ asking: boolean;
         if ((!has(a) && i < last) || (a === 'goods' && !bought && laterText(w.ways[w.pick] ?? NONE))) return null;
         return <li key={a} ref={now ? here : undefined} className={`${!told ? 'later' : now && !ends ? 'cur' : text[a].bad ? 'bad' : 'ok'}${cur && told ? ' sel' : ''}`}>
           <i className="nd">{!told ? i + 1 : now && !ends ? (on && !you ? <i className="sp1" /> : a === 'decide' ? '?' : <Icon name="dot" />) : text[a].bad ? '!' : <Icon name="check" size={14} />}</i>
-          <div className="bd"><button className="hdg" disabled={!told} aria-expanded={cur} onClick={() => { if (on) set({ on: false }); setLook(cur && look ? null : { act: a }); }}><b>{text[a].job}</b><span>{a === 'send' && (moved || (!bought && laterText(w.ways[w.pick] ?? NONE))) ? 'Shortage agent' : WHO[a]}</span></button>
+          <div className="bd"><button className="hdg" disabled={!told} aria-expanded={cur} onClick={() => setLook(cur && look ? null : { act: a })}><b>{text[a].job}</b><span>{a === 'send' && (moved || (!bought && laterText(w.ways[w.pick] ?? NONE))) ? 'Shortage agent' : WHO[a]}</span></button>
             {told && (!now || ends || (a === 'goods' && text[a].found)) && <p className="fnd">{text[a].found}</p>}{told && now && !ends && a !== 'goods' && <Found key={`${a}-${on}`} wait={on ? { email: 5200, line: 4300, ways: 4200, check: 4200, orders: 4600 }[a as string] : 0} text={text[a].found} bad={text[a].bad} skip={['ask', 'decide', 'send'].includes(a)} />}
             {cur && told && look && steps.length > 0 && <StepRows list={steps.map(({ s }) => s)} at={steps.findIndex(({ k }) => k === look.step)} pick={(n) => setLook({ act: a, step: steps[n].k })} />}</div></li>; })}</ol>
     </aside>

@@ -196,3 +196,4 @@
 .px-demo a.b{display:inline-flex;align-items:center;text-decoration:none}
 /* the Live agent page before the start */
 .lx-new{max-width:640px}.lx-new .s{color:#b3261e}.lx-new .s:before{background:#d5342a}.lx-new .px-big{margin:10px 0 6px}.lx-new p{line-height:1.5}
+.lx-who>.b{margin-left:auto}
