@@ -1,6 +1,7 @@
 // Finds the cheapest way to keep a line running. It tries every combination of options, and for each one the amounts, also where pack sizes differ.
-import type { Chosen, Ledger, Option, PlanRow, Way, World } from '../../shared/purchase.ts';
-import { keyOf, ledgers, needs, plantOf, round } from './engine.ts';
+import type { Chosen, Late, Ledger, Option, PlanRow, Way, World } from '../../shared/purchase.ts';
+import { workBetween } from './calendar.ts';
+import { horizon, keyOf, ledgers, needs, plantOf, round } from './engine.ts';
 
 const up = (q: number, o: Option) => Math.min(Math.max(Math.ceil(q / o.pack - 1e-9) * o.pack, o.moq), Math.max(o.most, o.moq));
 
@@ -47,7 +48,7 @@ const leftOf = (bal: number[]) => round(Math.max(0, -Math.min(...bal)));
 
 /** All ways for one shortage, the best first. */
 export function waysFor(w: World, target: Ledger, options: Option[]): Way[] {
-  const good = options.filter((o) => !o.no), swaps = good.filter((o) => o.kind === 'swap'), rest = good.filter((o) => o.kind !== 'swap').slice(0, 11);
+  const good = options.filter((o) => !o.no), swaps = good.filter((o) => isMove(o)), rest = good.filter((o) => !isMove(o)).slice(0, 11);
   const plans: { swap: Option | null; balance: number[] }[] = [{ swap: null, balance: target.balance }, ...swaps.map((s) => ({ swap: s, balance: afterSwap(w, target, s) }))];
   const out: Way[] = [];
   for (const p of plans) for (let bits = 0; bits < 1 << rest.length; bits++) {
@@ -56,7 +57,7 @@ export function waysFor(w: World, target: Ledger, options: Option[]): Way[] {
     const { q, bal } = amounts(set, p.balance);
     if (set.some((_, i) => !q[i])) continue; // something in the set was not needed, a smaller set says the same
     const chosen: Chosen[] = set.map((o, i) => ({ id: o.id, kind: o.kind, title: o.title, detail: o.detail, qty: q[i], cost: costOf(o, q[i]), supplier: o.supplier, ref: o.ref, from: o.from, until: o.until, buy: 0 }));
-    if (p.swap) chosen.push({ id: p.swap.id, kind: 'swap', title: p.swap.title, detail: p.swap.detail, qty: 0, cost: p.swap.fixedCost, supplier: '', ref: p.swap.ref, swap: p.swap.swap, from: p.swap.from, until: p.swap.until, buy: 0 });
+    if (p.swap) chosen.push({ id: p.swap.id, kind: p.swap.kind, title: p.swap.title, detail: p.swap.detail, qty: 0, cost: p.swap.fixedCost, supplier: '', ref: p.swap.ref, ...(p.swap.moves ? { moves: p.swap.moves, late: p.swap.late } : { swap: p.swap.swap }), from: p.swap.from, until: p.swap.until, buy: 0 });
     const left = leftOf(bal);
     out.push({ chosen, cost: chosen.reduce((a, c) => a + c.cost, 0), buy: 0, covers: left <= 0.005, left, balance: bal });
   }
@@ -69,8 +70,12 @@ export const swapped = (plan: PlanRow[], pairs: [string, string][]): PlanRow[] =
   for (const [a, b] of pairs) { const x = out.find((r) => r.id === a)!, y = out.find((r) => r.id === b)!; out = out.map((r) => (r.id === a ? { ...r, date: y.date } : r.id === b ? { ...r, date: x.date } : r)); }
   return out;
 };
+/** Both ways of changing the production plan: two days change places, or goods are made later. */
+export const isMove = (o: Pick<Option, 'kind'>) => o.kind === 'swap' || o.kind === 'later';
+/** The production plan after such a step. */
+export const planWith = (plan: PlanRow[], o: Pick<Option, 'swap' | 'moves'>): PlanRow[] => { const to = new Map(o.moves); return swapped(plan, o.swap ?? []).map((r) => (to.has(r.id) ? { ...r, date: to.get(r.id)! } : r)); };
 function afterSwap(w: World, t: Ledger, s: Option): number[] {
-  const need = needs(w, swapped(w.plan, s.swap!)).get(t.key) ?? t.need.map(() => 0);
+  const need = needs(w, planWith(w.plan, s)).get(t.key) ?? t.need.map(() => 0);
   let b = t.usable;
   return t.days.map((_, i) => (b = round(b + t.into[i] - need[i])));
 }
@@ -94,6 +99,37 @@ export function swapOptions(w: World, t: Ledger): Option[] {
     out.push({ ...one[i].o, id: `${one[i].o.id}+${one[j].o.id}`, title: `${one[i].o.title}. ${one[j].o.title}`, fixedCost: one[i].o.fixedCost + one[j].o.fixedCost, swap: [...one[i].o.swap!, ...one[j].o.swap!] });
   }
   return out.slice(0, 60);
+}
+
+/** How often a line has to be changed to another product. */
+const changesOf = (plan: PlanRow[], line: string) => plan.filter((r) => r.line === line).sort((a, b) => a.date.localeCompare(b.date)).filter((r, i, l) => i > 0 && r.product !== l[i - 1].product).length;
+
+/** Goods that need the missing part are made later, at most this many working days after the promised day. The other goods of the line are made earlier instead. */
+export function laterOptions(w: World, t: Ledger, most: number): Option[] {
+  const days = horizon(w), out: { o: Option; left: number; late: number }[] = [], short = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const uses = (product: string) => w.bom.some((b) => b.product === product && b.part === t.part), product = (code: string) => w.products.find((p) => p.code === code)!;
+  for (const line of w.lines.filter((l) => l.plant === t.plant)) {
+    // Today and tomorrow stay as they are: the tools are already on the machines.
+    const rows = w.plan.filter((r) => r.line === line.id && days.indexOf(r.date) >= 2).sort((a, b) => a.date.localeCompare(b.date)), slots = rows.map((r) => r.date);
+    if (new Set(slots).size < slots.length) continue;
+    const move = rows.filter((r) => uses(r.product) && t.days.includes(r.date)).slice(0, 5), others = rows.filter((r) => !uses(r.product)), free = slots.filter((d) => move.some((r) => r.date === d) || others.some((r) => r.date === d));
+    if (!move.length || !others.length) continue;
+    const old = changesOf(w.plan, line.id);
+    const go = (n: number, to: string[]) => {
+      if (n < move.length) { for (const d of free) if (d >= move[n].date && (!n || d > to[n - 1]) && workBetween(move[n].ship_by, d, w.closed_days) <= most) go(n + 1, [...to, d]); return; }
+      const left = free.filter((d) => !to.includes(d)), moves = [...move.map((r, i) => [r, to[i]] as const), ...others.map((r, i) => [r, left[i]] as const)].filter(([r, d]) => r.date !== d);
+      if (!moves.length || moves.some(([r, d]) => !uses(r.product) && d > r.date && d > r.ship_by)) return;
+      const swap = moves.map(([r, d]) => [r.id, d] as [string, string]), plan = planWith(w.plan, { moves: swap }), more = Math.max(0, changesOf(plan, line.id) - old);
+      const late: Late[] = moves.filter(([r, d]) => d > r.ship_by).map(([r, d]) => { const p = product(r.product); return { name: p.name, customer: p.customer, qty: r.qty, value: r.qty * p.price, promised: r.ship_by, made: d, days: workBetween(r.ship_by, d, w.closed_days) }; });
+      const names = [...new Set(moves.filter(([r]) => uses(r.product)).map(([r]) => product(r.product).name))], early = [...new Set(moves.filter(([r]) => !uses(r.product)).map(([r]) => product(r.product).name))], worst = Math.max(0, ...late.map((x) => x.days));
+      const o: Option = { id: `later-${move.map((r, i) => `${r.id}:${to[i]}`).join('+')}`, kind: 'later', title: `Make ${names.join(' and ')} later: ${moves.filter(([r]) => uses(r.product)).map(([r, d]) => `${short(r.date)} to ${short(d)}`).join(', ')}`, detail: `${early.join(' and ')} is made earlier instead. ${more ? `The line has to be changed ${more} time${more > 1 ? 's' : ''} more` : 'The line is not changed more often than now'}${worst ? `. At most ${worst} working day${worst > 1 ? 's' : ''} late` : ''}`, supplier: '', from: Math.min(...moves.map(([r, d]) => days.indexOf(r.date < d ? r.date : d))), until: 9999, most: 0, moq: 0, pack: 1, whole: true, unitCost: 0, fixedCost: more * line.change_cost, no: '', ref: line.id, moves: swap, late };
+      out.push({ o, left: leftOf(afterSwap(w, t, o)), late: late.reduce((a, x) => a + x.days * x.qty, 0) });
+    };
+    go(0, []);
+  }
+  // Only those that are better than every other one in cost, in missing material or in lateness.
+  const best = out.filter((x) => !out.some((y) => y !== x && y.o.fixedCost <= x.o.fixedCost && y.left <= x.left && y.late <= x.late && (y.o.fixedCost < x.o.fixedCost || y.left < x.left || y.late < x.late)));
+  return best.sort((a, b) => a.late - b.late || a.o.fixedCost - b.o.fixedCost).slice(0, 40).map((x) => x.o);
 }
 
 /** Material the other plant can give away: the lowest point of its own balance, less its safety stock. */

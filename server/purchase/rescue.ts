@@ -3,7 +3,7 @@ import type { Answer, Chosen, Delivery, Ledger, Option, Way, Work, World } from 
 import { addWork } from './calendar.ts';
 import { comingOf, firstDays, horizon, keyOf, ledgers, partOf, place, trust } from './engine.ts';
 import { mainSource, normalDay } from './buying.ts';
-import { harmless, spareOf, swapOptions, swapped, waysFor } from './solve.ts';
+import { harmless, laterOptions, planWith, spareOf, swapOptions, waysFor } from './solve.ts';
 import { num, short } from './people.ts';
 import { is } from './wish.ts';
 
@@ -91,7 +91,7 @@ export function applyWay(w0: World, work: Work, chosen: Chosen[], poNumber: () =
       numbers.set(c.supplier, po);
       made.push({ id: `D-${po}${made.some((m) => m.po === po) ? 'b' : ''}`, po, kind: 'order', part: work.part, plant: work.plant, supplier: c.supplier, qty: c.qty, rate: s.rate, due: addWork(c.ref, sup.transit_days, w.closed_days), leaves: c.ref, told_on: w.day, sent: '', arrives: '', special: false, confirmed: false });
     }
-    if (c.kind === 'swap' && c.swap) w.plan = swapped(w.plan, c.swap);
+    if (c.swap || c.moves) w.plan = planWith(w.plan, c);
   }
   w.deliveries.push(...made);
   return { world: w, made };
@@ -104,13 +104,14 @@ export interface Solved { ledger: Ledger; full: Ledger; options: Option[]; ways:
 /** Finds the ways, then tries each one on the whole plan: it must close this shortage and open no other. */
 export function solve(w: World, work: Work): Solved {
   const before = ledgers(w), full = before.find((x) => x.key === keyOf(work.part, work.plant))!, n = normalDay(w, work.part, work.plant, full.days), l = firstDays(w, full, Math.max(1, n));
-  const options = keepAmounts(optionsFor(w, work, l), work), swaps = swapOptions(w, l).filter((s) => !work.refused.some((r) => is(s, r)) && s.until < l.days.length);
-  const wish = work.wish, must = Object.entries(wish?.qty ?? {}).filter(([, q]) => !q.upto).flatMap(([s]) => options.filter((o) => o.kind === 'other_source' && o.supplier === s && !o.no).map((o) => o.id));
+  const options = keepAmounts(optionsFor(w, work, l), work), wish = work.wish;
+  const swaps = [...(wish?.late ? laterOptions(w, l, wish.late) : []), ...swapOptions(w, l).filter((s) => s.until < l.days.length)].filter((s) => !work.refused.some((r) => is(s, r)));
+  const must = Object.entries(wish?.qty ?? {}).filter(([, q]) => !q.upto).flatMap(([s]) => options.filter((o) => o.kind === 'other_source' && o.supplier === s && !o.no).map((o) => o.id));
   const kept = (x: Way) => !wish || (wish.use.every((u) => x.chosen.some((c) => is(c, u))) && must.every((m) => x.chosen.some((c) => c.id === m)) && (wish.budget === null || x.cost <= wish.budget));
   const good: Way[] = [], seen = new Set<string>();
   for (const way of waysFor(w, l, [...options, ...swaps])) {
     if (!kept(way)) continue;
-    const kinds = [...new Set(way.chosen.map((c) => (c.kind === 'swap' ? 'swap' : c.supplier ? `${c.kind} ${c.supplier}` : c.id)))].sort().join('+'); if (seen.has(kinds)) continue;
+    const kinds = [...new Set(way.chosen.map((c) => (c.kind === 'swap' || c.kind === 'later' ? c.kind : c.supplier ? `${c.kind} ${c.supplier}` : c.id)))].sort().join('+'); if (seen.has(kinds)) continue;
     const look = (chosen: Chosen[]) => { const all = ledgers(applyWay(w, work, chosen, () => 'PO-new').world); return { after: all, mine: firstDays(w, all.find((x) => x.key === full.key)!, l.days.length) }; };
     let { after, mine } = look(way.chosen);
     // A few pieces of a new order are usually rejected. When exactly those are missing, a little more is ordered.

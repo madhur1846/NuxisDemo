@@ -15,6 +15,7 @@ import { dispatch, makeToday, morning } from './day.ts';
 import { comingOf, firstDays, keyOf, ledgers, partOf, trust } from './engine.ts';
 import { canWait, normalDay, toOrder } from './buying.ts';
 import { noDay, FAR, applyWay, placeName, solve, spareQty, writePromise } from './rescue.ts';
+import { isMove } from './solve.ts';
 import { askText, colleague, events, num, readBack, short, supplierHas, supplierSays, truthOf, type How } from './people.ts';
 import { isReal, readReply, together } from './replies.ts';
 import { buyer, loadWorld } from './load.ts';
@@ -24,7 +25,7 @@ import { outsideOf } from './outside.ts';
 import { canGoLive, engine, explain, liveModel, readReplyLive } from '../agent/live.ts';
 
 export const ME = 'AI Purchase Executive';
-const VERSION = 6;
+const VERSION = 7;
 export interface Desk {
   version: number; world: World; first: string; tick: number; clock: number; on: boolean; play: boolean; started: boolean; limit: number;
   work: Work[]; messages: Msg[]; news: Happened[]; saved: number; spent: number; next: { work: number; po: number; msg: number }; checked: string; bought: string;
@@ -215,7 +216,7 @@ export function answer(d: Desk, w: Work, a: Ask): boolean {
     if (a.what === 'lot') { const s = d.world.stock.find((x) => x.id === a.ref)!, t = colleague('lot', s.lot), day = t && t.date > d.world.day ? t.date : addWork(d.world.day, Math.max(1, p.check_days), d.world.closed_days); hear(d, w, a, t && t.date > d.world.day ? t.answer : `Lot ${s.lot} is checked first. ${num(s.qty)} ${p.unit} can be used on ${short(day)}.`, '', 'inside', one(s.qty, day)); }
     else if (a.what === 'spare') { const q = Math.min(a.qty, spareQty(d.world, w.part, w.plant === 1 ? 2 : 1)); hear(d, w, a, `Counted it. ${num(q)} ${p.unit} are on the shelf and free. It can leave today.`, '', 'inside', one(q, d.world.day)); }
     else if (a.what === 'payment') { const t = colleague('payment', a.ref), day = t && t.date > d.world.day ? t.date : addWork(d.world.day, 3, d.world.closed_days); hear(d, w, a, t && t.date > d.world.day ? t.answer : `It is in the payment run of ${short(day)}.`, '', 'inside', one(0, day)); }
-    else { const soon = w.ways[w.pick]?.chosen.find((c) => c.kind === 'swap')?.from ?? 9; const no = soon <= 1; hear(d, w, a, no ? 'No. The tools for that day are already on the machine.' : 'Yes, the line can do that. Both customers still get their goods in time.', '', 'inside', { lots: [], no, payment: false, unclear: '', reason: '', day: d.world.day }); }
+    else { const move = w.ways[w.pick]?.chosen.find((c) => isMove(c)), late = [...new Set(move?.late?.map((x) => x.customer))].join(' and '), no = (move?.from ?? 9) <= 1; hear(d, w, a, no ? 'No. The tools for that day are already on the machine.' : late ? `Yes, the line can do that. Please tell ${late} the new days first.` : 'Yes, the line can do that. Both customers still get their goods in time.', '', 'inside', { lots: [], no, payment: false, unclear: '', reason: '', day: d.world.day }); }
     return true;
   }
   const s = supplierOf(d, a.to), x = d.world.deliveries.find((y) => y.id === a.ref), { lots, truth } = supplierHas(d.world, { ...a, ref: a.what === 'supply' ? a.ref : keyOf(w.part, w.plant) }, x), how = howFor(d, a);
@@ -254,9 +255,13 @@ export function wayText(w: Pick<Work, 'part' | 'plant'>, way: Way, unit: string)
     if (c.kind === 'other_source') buy.set(c.supplier, (buy.get(c.supplier) ?? 0) + c.qty);
   }
   for (const [s, q] of buy) out.push(`Buy ${num(q)} ${unit} from ${s}`);
+  for (const c of way.chosen) if (c.kind === 'later') out.push(c.late?.length ? `Make ${[...new Set(c.late.map((x) => x.name))].join(' and ')} up to ${Math.max(...c.late.map((x) => x.days))} working days later` : 'Make the goods on other days, still in time');
   if (swaps) out.push(swaps > 1 ? `Change places of ${swaps * 2} production days` : 'Change places of 2 production days');
   return out.join('. ');
 }
+
+/** The customers who get goods later than promised with this plan. */
+export const lateOf = (way: Way) => [...new Set(way.chosen.flatMap((c) => c.late ?? []).map((x) => x.customer))].join(' and ');
 
 export function rescue(d: Desk, w: Work): boolean {
   const p = partOf(d.world, w.part), b = w.before!;
@@ -298,7 +303,7 @@ export function rescue(d: Desk, w: Work): boolean {
     return true;
   }
   if (w.phase === 'agree') {
-    const way = w.ways[w.pick], swap = way.chosen.find((c) => c.kind === 'swap');
+    const way = w.ways[w.pick], swap = way.chosen.find((c) => isMove(c));
     if (swap && !w.asks.some((a) => a.what === 'plan' && a.ref === swap.title)) addAsk(w, 'plan', 'Planning', team('Planning'), swap.title, 0);
     const t = talk(d, w); if (t !== 'ready') return t === 'moved';
     const said = swap && w.asks.find((a) => a.what === 'plan' && a.ref === swap.title);
@@ -342,16 +347,16 @@ export const planKey = (way: Way) => way.chosen.map((c) => `${c.id}:${c.qty}`).j
 /** Small and free steps are done alone. New purchase orders and changes of the production plan need a person. */
 function propose(d: Desk, w: Work) {
   const way = w.ways[w.pick], cfo = people().find((x) => x.limit === null)!, head = people().find((x) => x.decides.includes('orders'))!;
-  const alone = way.covers && way.cost <= d.limit && !way.buy && !way.chosen.some((c) => c.kind === 'swap');
+  const alone = way.covers && way.cost <= d.limit && !way.buy && !way.chosen.some((c) => isMove(c)), late = lateOf(way);
   w.headline = way.covers ? `${wayText(w, way, unitOf(d, w.part))}. Extra cost ${inr(way.cost)}` : `Only part can be saved: ${wayText(w, way, unitOf(d, w.part))}. ${num(way.left)} ${unitOf(d, w.part)} still missing`;
   if (alone) { w.approver = ''; w.phase = 'do'; w.status = 'working'; step(d, w, 'Ordering agent', 'I may do this alone', `Extra cost ${inr(way.cost)} is within my limit of ${inr(d.limit)}, nothing new is bought.`); return; }
-  w.approver = !way.covers || (head.limit !== null && way.buy + way.cost > head.limit) ? cfo.id : head.id;
+  w.approver = !way.covers || late || (head.limit !== null && way.buy + way.cost > head.limit) ? cfo.id : head.id;
   // The person has said yes to exactly this plan already, while Planning was still to be asked.
   const pre = w.pre; w.pre = null;
   if (pre && pre.key === planKey(way) && (pre.user === w.approver || pre.user === cfo.id)) { w.approver = pre.user; w.approved_by = personOf(pre.user).name; step(d, w, 'Person', `Approved by ${w.approved_by}`); carryOut(d, w); return; }
   w.phase = 'propose'; w.status = 'needs_you';
   hand(d, w, 'Ordering agent', people().find((x) => x.id === w.approver)!.name, 'Needs a yes');
-  step(d, w, 'Ordering agent', `Sent to ${people().find((x) => x.id === w.approver)!.name} for approval`, way.covers ? `Extra cost ${inr(way.cost)} against ${inr(w.before!.heldUp)} of sales held up.` : 'The line will still lose some pieces, so a person has to decide.');
+  step(d, w, 'Ordering agent', `Sent to ${people().find((x) => x.id === w.approver)!.name} for approval`, late ? `${late} gets goods later than promised, so the CFO has to decide. Extra cost ${inr(way.cost)}.` : way.covers ? `Extra cost ${inr(way.cost)} against ${inr(w.before!.heldUp)} of sales held up.` : 'The line will still lose some pieces, so a person has to decide.');
 }
 
 function carryOut(d: Desk, w: Work) {
@@ -363,7 +368,7 @@ function carryOut(d: Desk, w: Work) {
     if (c.kind === 'check_lot') step(d, w, 'Shortage agent', 'Lot is first in line at quality', c.detail);
     if (c.kind === 'transfer') { step(d, w, 'Shortage agent', `Transfer of ${num(c.qty)} ${p.unit} booked`, `From ${placeName(w.plant === 1 ? 2 : 1)}, vehicle leaves today.`); erp(d, 'Shortage agent', 'transfers', 'day,part,qty,from,to,approved_by', [d.world.day, w.part, c.qty, placeName(w.plant === 1 ? 2 : 1), placeName(w.plant), by]); }
     if (c.kind === 'special') { step(d, w, 'Follow-up agent', `Own vehicle booked to ${c.supplier}`, c.detail); erp(d, 'Follow-up agent', 'vehicles', 'day,supplier,part,cost,approved_by', [d.world.day, c.supplier, w.part, c.cost, by]); }
-    if (c.kind === 'swap') { step(d, w, 'Shortage agent', 'Production plan changed', c.title); erp(d, 'Shortage agent', 'plan_changes', 'day,change,approved_by', [d.world.day, c.title, by]); }
+    if (isMove(c)) { step(d, w, 'Shortage agent', 'Production plan changed', c.title); erp(d, 'Shortage agent', 'plan_changes', 'day,change,approved_by', [d.world.day, c.title, by]); }
     if (c.kind === 'payment' || c.kind === 'new_order') audit(ME, c.kind === 'payment' ? 'Payment' : 'Placed an order', w.title, `${c.title}${c.qty ? `, ${num(c.qty)} ${p.unit}` : ''}${c.cost ? `, ${inr(c.cost)}` : ''}`, w);
   }
   for (const x of made.filter((m) => m.kind === 'order')) sendOrder(d, w, x);

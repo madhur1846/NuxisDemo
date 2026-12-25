@@ -39,16 +39,18 @@ export interface Ledger {
 }
 export interface Trust { supplier: string; deliveries: number; onTime: number; usual: number; safe: number; good: number }
 
-export type OptionKind = 'check_lot' | 'transfer' | 'special' | 'other_source' | 'new_order' | 'payment' | 'swap';
+export type OptionKind = 'check_lot' | 'transfer' | 'special' | 'other_source' | 'new_order' | 'payment' | 'swap' | 'later';
+/** Goods a customer gets after the promised day, because they are made later. Days are working days. */
+export interface Late { name: string; customer: string; qty: number; value: number; promised: string; made: string; days: number }
 export interface Option {
   id: string; kind: OptionKind; title: string; detail: string; supplier: string;
   /** From which day it helps. For a faster vehicle also until when, because the goods would have come later anyway. */
   from: number; until: number; most: number; moq: number; pack: number; whole: boolean; unitCost: number; fixedCost: number;
   /** Why it cannot be used. Shown to the person, never chosen. */
   no: string;
-  ref: string; swap?: [string, string][]; /** Why a way that would work is not in the plan. */ why?: string;
+  ref: string; swap?: [string, string][]; /** The new day of each production row, for "later". */ moves?: [string, string][]; late?: Late[]; /** Why a way that would work is not in the plan. */ why?: string;
 }
-export interface Chosen { id: string; kind: OptionKind; title: string; detail: string; qty: number; cost: number; supplier: string; ref: string; swap?: [string, string][]; from: number; until: number; buy: number }
+export interface Chosen { id: string; kind: OptionKind; title: string; detail: string; qty: number; cost: number; supplier: string; ref: string; swap?: [string, string][]; moves?: [string, string][]; late?: Late[]; from: number; until: number; buy: number }
 export interface Way { chosen: Chosen[]; cost: number; buy: number; covers: boolean; left: number; balance: number[] }
 
 export type WorkKind = 'rescue' | 'confirm' | 'orders' | 'replace';
@@ -77,17 +79,21 @@ export interface Work {
   /** What a person asked for in their own words. Every new calculation keeps to it. */
   wish?: Wish; /** A yes that was given to a changed plan before Planning had answered. */ pre?: { user: string; key: string } | null;
   /** What was understood last, until the person says yes or no. */
-  asked?: { user: string; note: string; intents: Intent[]; key: string } | null;
+  asked?: { user: string; note: string; by?: GuideAnswer['by']; intents: Intent[]; key: string } | null;
 }
 /** Amounts per supplier, steps that must be in the plan, and the most it may cost. */
-export interface Wish { qty: Record<string, { qty: number; upto: boolean }>; use: string[]; budget: number | null }
+export interface Wish { qty: Record<string, { qty: number; upto: boolean }>; use: string[]; budget: number | null; /** How many working days a customer may get the goods later. */ late?: number }
 /** One thing a person told the agent. "what" is an option, "supplier X", "special X" or "kind swap". */
 export type Intent =
   | { do: 'no' | 'use'; what: string } | { do: 'qty'; supplier: string; qty: number; upto: boolean } | { do: 'budget'; amount: number } | { do: 'cfo' }
   | { do: 'said'; supplier: string; ref: string; answer: Answer } | { do: 'stock'; to: number } | { do: 'ask'; to: string; qty: number; phone: boolean }
+  | { do: 'late'; days: number }
   | { do: 'line'; id: string; qty?: number; supplier?: string; date?: string; skip?: boolean };
+/** What a person sets with the buttons. No AI is needed for it. */
+export interface Choices { wait: number; cost: number | null; from: string }
 export interface GuideAnswer {
-  note: string; question: string; understood: string[]; /** Parts of the text nothing was understood from. */ missed: string[]; by: 'words' | 'qwen' | 'ai';
+  note: string; question: string; understood: string[]; /** Parts of the text nothing was understood from. */ missed: string[]; by: 'words' | 'qwen' | 'ai' | 'choice';
+  /** What Claude says about it, the plans it tried, and whether the shown plan is only the closest one. */ says: string; tried: { text: string; result: string; ok: boolean }[]; near: boolean; /** Why Claude did not read it, although it was asked to. */ offline: string; /** Dollars, about. */ paid: number;
   way: Way | null; before: Ledger | null; was: { cost: number; left: number; covers: boolean } | null; /** Nothing has to be bought any more. */ solved: boolean;
   fresh: string[]; dropped: string[]; lines: { id: string; name: string; was: string; now: string; amount: number; effect: string; bad: boolean }[];
   asks: { to: string; person: string; how: Msg['how']; text: string; english: string }[]; effect: string; /** Who has to say yes instead. */ then: string;

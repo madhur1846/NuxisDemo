@@ -17,8 +17,8 @@ purchase.post('/choose', (req, res) => { const b = z.object({ id: Id, pick: z.nu
 purchase.post('/approve', (req, res) => { const b = z.object({ id: Id, user: Id, skip: z.array(Id).max(200).default([]) }).parse(req.body); approveWork(b.id, b.user, b.skip); res.json(ok); });
 purchase.post('/without', (req, res) => { const b = z.object({ id: Id, option: z.string().max(300), user: Id }).parse(req.body); without(b.id, b.option, b.user); res.json(ok); });
 purchase.post('/guide', async (req, res) => {
-  const b = z.object({ id: Id, user: Id, note: z.string().trim().min(3).max(600), option: z.string().max(300).default(''), live: z.boolean().default(false) }).parse(req.body);
-  try { res.json(await guideWork(b.id, b.user, b.note, b.option, b.live)); } catch (e) { if (e instanceof NotAllowed) throw e; throw new NotAllowed(explain(e, liveModel())); }
+  const b = z.object({ id: Id, user: Id, note: z.string().trim().min(3).max(600), option: z.string().max(300).default(''), live: z.boolean().default(false), choices: z.object({ wait: z.number().int().min(0).max(10), cost: z.number().min(0).max(1_000_000).nullable(), from: Id }).optional() }).parse(req.body);
+  try { res.json(await guideWork(b.id, b.user, b.note, b.option, b.live, b.choices)); } catch (e) { if (e instanceof NotAllowed) throw e; throw new NotAllowed(explain(e, liveModel())); }
 });
 purchase.post('/guide/decide', (req, res) => { const b = z.object({ id: Id, user: Id, yes: z.boolean() }).parse(req.body); decideGuide(b.id, b.user, b.yes); res.json(ok); });
 purchase.post('/reply', async (req, res) => { const b = z.object({ id: Id, ask: Id, text: z.string().trim().min(2).max(600) }).parse(req.body); res.json(await play(b.id, b.ask, b.text)); });

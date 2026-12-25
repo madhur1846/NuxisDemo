@@ -2,13 +2,13 @@
 // Right: what the AI Purchase Executive gives to its agents, one after the other. Left: what that agent does at this moment.
 // Everything on the screen comes from the real work of the server. Only the pace is slowed down, so that people can follow.
 import { useEffect, useRef, useState } from 'react';
-import type { Msg, PState, Work } from '../../../shared/purchase.ts';
+import type { Msg, PState, Way as Way_, Work } from '../../../shared/purchase.ts';
 import { ACTS, actOf, type Act } from '../../../shared/live.ts';
 import { inr, post, useApp } from '../api.ts';
 import { Icon } from '../ui.tsx';
 import { d1, dayName, nameOf, num, unitOf, useP, wd } from './kit.tsx';
 import { Approve } from './WorkPage.tsx';
-import { GuideBar } from './Guide.tsx';
+import { GuideBar, LateGoods, laterText } from './Guide.tsx';
 import { Checked, Days, Talks } from './Story.tsx';
 import { Tight } from './CasePage.tsx';
 import { Simulated } from './Home.tsx';
@@ -19,6 +19,7 @@ const WHO: Record<Act, string> = { orders: 'Shortage agent', email: 'Follow-up a
 /** How long a scene stays before the next one may begin. The talks, the decision and the goods have their own end. */
 const STAY: Partial<Record<Act, number>> = { orders: 6500, email: 8000, line: 8500, ways: 8000, check: 6000 };
 
+const NONE: Way_ = { chosen: [], cost: 0, buy: 0, covers: false, left: 0, balance: [] };
 /** The shortage this page tells: the one that is open, or the last one that was closed. */
 const pick = (p: PState) => { const l = p.work.filter((w) => w.kind === 'rescue'); return l.find((w) => !['done'].includes(w.status)) ?? p.work.find((w) => w.kind === 'confirm' && w.status === 'waiting' && !!w.asks.some((a) => a.held)) ?? l.at(-1); };
 const asked = (p: PState, w: Work): Msg[] => { const to = new Set(w.asks.filter((a) => a.what !== 'supply').map((a) => a.to)), l = p.messages.filter((m) => m.work === w.id && to.has(m.with)), cut = l.find((m) => m.side === 'us' && m.text.includes('Please find our order'))?.id ?? Infinity; return l.filter((m) => m.id < cut); };
@@ -33,11 +34,11 @@ export function Live({ asking, show }: { /** Ask AI is open. */ asking: boolean;
   const p = useP(), { me, state, run, setMe } = useApp(), [, draw] = useState(0), w = pick(p), fresh = p.outside.next?.id === 'mail';
   const [look, setLook] = useState<{ act: Act; step?: number } | null>(null), here = useRef<HTMLLIElement>(null), left = useRef<HTMLDivElement>(null);
   const set = (x: Partial<Place>) => { place = { ...place, ...x }; draw((n) => n + 1); };
-  const talks = w ? asked(p, w) : [], bought = !!w?.trail.some((t) => t.kind === 'order'), settled = !!w && !['ask', 'found', 'solve'].includes(w.phase);
-  const has = (a: Act): boolean => !!w && ({ orders: true, email: !!replyOf(p, w), line: !!w.first && !!w.before, ask: talks.length > 0, ways: w.options.length > 0 && settled, check: !!w.checks && settled && !['agree', 'check'].includes(w.phase), decide: w.status === 'needs_you' || !!w.approved_by, send: bought, goods: w.trail.some((t) => t.kind === 'accepted') })[a];
+  const talks = w ? asked(p, w) : [], bought = !!w?.trail.some((t) => t.kind === 'order'), moved = !!w && !bought && w.steps.some((s) => s.text === 'Production plan changed'), settled = !!w && !['ask', 'found', 'solve'].includes(w.phase);
+  const has = (a: Act): boolean => !!w && ({ orders: true, email: !!replyOf(p, w), line: !!w.first && !!w.before, ask: talks.length > 0, ways: w.options.length > 0 && settled, check: !!w.checks && settled && !['agree', 'check'].includes(w.phase), decide: w.status === 'needs_you' || !!w.approved_by, send: bought || moved, goods: w.trail.some((t) => t.kind === 'accepted') })[a];
   let last = 0; ACTS.forEach((a, i) => { if (has(a)) last = i; });
   if (w && (place.id !== w.id || (fresh && place.at > 0 && !place.on))) place = { id: w.id, at: fresh ? 0 : last, said: fresh ? 0 : 9999, on: false, read: !fresh };
-  const at = Math.min(place.at, last), act = ACTS[at], heard = place.said >= talks.length, next = ACTS.findIndex((a, i) => i > at && has(a)), done = w?.status === 'done' && at === last, outside = p.outside.next?.id;
+  const at = Math.min(place.at, last), act = ACTS[at], heard = place.said >= talks.length, next = ACTS.findIndex((a, i) => i > at && has(a)), done = !!w && (w.status === 'done' || (moved && !w.follows.length)) && at === last, outside = p.outside.next?.id;
   const on = place.on && !done, shown = look?.act ?? act, still = !on || !!look, before = fresh && !place.on;
 
   // The talks come one message after the other.
@@ -70,7 +71,7 @@ export function Live({ asking, show }: { /** Ask AI is open. */ asking: boolean;
 
   if (!w) return <div className="lx"><header><h1>Live agent</h1></header><p className="empty">Nothing to do. No material is short.</p></div>;
   const start = async () => { setLook(null); held.current = false; if (!fresh && done) { if (!(await run(() => post('p/reset')))) return; set({ id: w.id, at: 0, said: 0, on: true, read: false }); return; } set({ on: true }); };
-  const text = told(p, w), boss = state.people.find((x) => x.id === w.approver), step = look?.step !== undefined ? w.steps[look.step] : undefined, role = step && step.who !== 'Person' ? step.who : WHO[shown], m = member(role);
+  const text = told(p, w), boss = state.people.find((x) => x.id === w.approver), step = look?.step !== undefined ? w.steps[look.step] : undefined, role = step && step.who !== 'Person' ? step.who : shown === 'send' && moved ? 'Shortage agent' : WHO[shown], m = member(role);
   const you = act === 'decide' && open && !look;
   return <div className={`lx${on ? ' on' : ''}`}>
     <header><h1>Live agent</h1><Simulated /><span className="so">{dayName(p.day)}, {d1(p.day)}</span><div className="ac">{done && <span className="gn"><Icon name="check" size={16} />Finished</span>}{you ? <span className="so">Waits for you</span> : on ? (<button className="b" onClick={() => set({ on: false })}>Pause</button>) : <button className="b p" onClick={start}>{done ? 'Start from the beginning' : at > 0 || place.on ? 'Go on' : 'Start the agent'}</button>}</div></header>
@@ -81,11 +82,11 @@ export function Live({ asking, show }: { /** Ask AI is open. */ asking: boolean;
       {you && boss && boss.id !== me.id && <p className="nt am">{boss.name} decides this one. <button className="lk" onClick={() => setMe(boss.id)}>Look as {boss.name.split(' ')[0]}</button></p>}
     </div>
     <aside className="lx-r"><h2>AI Purchase Executive</h2><p className="so">It gives the work to its agents, one after the other.</p>
-      <ol className="flow">{ACTS.map((a, i) => { const told = has(a) && i <= at && !before, now = i === at && !done, cur = shown === a, steps = w.steps.map((s, k) => ({ s, k })).filter(({ s, k }) => actOf(s, w.steps.slice(0, k)) === a), ends = !now || (a === 'ask' ? heard && has('ways') : a === 'decide' ? !open && !!w.approved_by : a === 'send' ? has('goods') : a === 'goods' ? false : !on);
-        if (!has(a) && i < last) return null;
+      <ol className="flow">{ACTS.map((a, i) => { const told = has(a) && i <= at && !before, now = i === at && !done, cur = shown === a, steps = w.steps.map((s, k) => ({ s, k })).filter(({ s, k }) => actOf(s, w.steps.slice(0, k)) === a), ends = !now || (a === 'ask' ? heard && has('ways') : a === 'decide' ? !open && !!w.approved_by : a === 'send' ? moved || has('goods') : a === 'goods' ? false : !on);
+        if ((!has(a) && i < last) || (a === 'goods' && !bought && laterText(w.ways[w.pick] ?? NONE))) return null;
         return <li key={a} ref={now ? here : undefined} className={`${!told ? 'later' : now && !ends ? 'cur' : text[a].bad ? 'bad' : 'ok'}${cur && told ? ' sel' : ''}`}>
           <i className="nd">{!told ? i + 1 : now && !ends ? (on && !you ? <i className="sp1" /> : a === 'decide' ? '?' : <Icon name="dot" />) : text[a].bad ? '!' : <Icon name="check" size={14} />}</i>
-          <div className="bd"><button className="hdg" disabled={!told} aria-expanded={cur} onClick={() => { if (on) set({ on: false }); setLook(cur && look ? null : { act: a }); }}><b>{text[a].job}</b><span>{WHO[a] === 'You' ? 'You' : WHO[a]}</span></button>
+          <div className="bd"><button className="hdg" disabled={!told} aria-expanded={cur} onClick={() => { if (on) set({ on: false }); setLook(cur && look ? null : { act: a }); }}><b>{text[a].job}</b><span>{a === 'send' && (moved || (!bought && laterText(w.ways[w.pick] ?? NONE))) ? 'Shortage agent' : WHO[a]}</span></button>
             {told && (!now || ends || (a === 'goods' && text[a].found)) && <p className="fnd">{text[a].found}</p>}{told && now && !ends && a !== 'goods' && <Found key={`${a}-${on}`} wait={on ? { email: 5200, line: 4300, ways: 4200, check: 4200, orders: 4600 }[a as string] : 0} text={text[a].found} bad={text[a].bad} skip={['ask', 'decide', 'send'].includes(a)} />}
             {cur && told && look && steps.length > 0 && <StepRows list={steps.map(({ s }) => s)} at={steps.findIndex(({ k }) => k === look.step)} pick={(n) => setLook({ act: a, step: steps[n].k })} />}</div></li>; })}</ol>
     </aside>
@@ -99,16 +100,16 @@ function Found({ wait, text, bad, skip }: { wait?: number; text: string; bad?: b
 
 /** What each part is about, and what it found, in one line. */
 function told(p: PState, w: Work): Record<Act, { job: string; found: string; bad?: boolean }> {
-  const unit = unitOf(p, w.part), name = nameOf(p, w.part), l = w.before ?? w.first, way = w.ways[w.pick], buy = way?.chosen.find((c) => c.kind === 'other_source'), from = w.supplier || replyOf(p, w)?.with || 'the supplier', own = (w.first?.coming ?? []).filter((c) => c.po === w.po), late = own.filter((c) => c.arrive > c.due).reduce((a, c) => a + c.qty, 0), all = own.reduce((a, c) => a + c.qty, 0), stop = w.first && w.first.stop >= 0 ? w.first.days[w.first.stop] : '', offers = w.asks.filter((a) => a.what === 'source'), can = offers.filter((a) => a.answer?.lots.length).length, bad = w.checks?.list.filter((c) => !c.ok).length ?? 0, t = w.trail.at(-1), who = lineOf(p, w)?.name ?? 'The line';
+  const unit = unitOf(p, w.part), name = nameOf(p, w.part), l = w.before ?? w.first, way = w.ways[w.pick], buy = way?.chosen.find((c) => c.kind === 'other_source'), from = w.supplier || replyOf(p, w)?.with || 'the supplier', own = (w.first?.coming ?? []).filter((c) => c.po === w.po), late = own.filter((c) => c.arrive > c.due).reduce((a, c) => a + c.qty, 0), all = own.reduce((a, c) => a + c.qty, 0), stop = w.first && w.first.stop >= 0 ? w.first.days[w.first.stop] : '', offers = w.asks.filter((a) => a.what === 'source'), can = offers.filter((a) => a.answer?.lots.length).length, bad = w.checks?.list.filter((c) => !c.ok).length ?? 0, t = w.trail.at(-1), who = lineOf(p, w)?.name ?? 'The line', later = way?.chosen.find((c) => c.kind === 'later'), plan = (!!later && !buy) || !w.trail.some((x) => x.kind === 'order') && w.steps.some((s) => s.text === 'Production plan changed');
   return {
     orders: { job: 'Look at the customer orders', found: `One order waits for ${name.toLowerCase()}` },
     email: { job: `Read the email from ${from}`, found: late ? `${num(late)} of ${num(all)} ${unit} come late` : 'Everything comes on time', bad: late > 0 },
     line: { job: 'See what this does to production', found: stop ? `${who} stops on ${dayName(stop)}, ${d1(stop)}` : 'No line stops', bad: !!stop },
     ask: { job: offers.length || !w.options.length ? 'Ask other suppliers for help' : 'Ask who can help', found: offers.length ? `${can} of ${offers.length} can send some` : 'All answers are here' },
-    ways: { job: 'Find the best way out', found: buy ? `Buy ${num(buy.qty)} ${unit} from ${buy.supplier}` : way ? 'A way without a new order' : 'No way helps in time', bad: !way },
+    ways: { job: 'Find the best way out', found: buy ? `Buy ${num(buy.qty)} ${unit} from ${buy.supplier}` : later ? 'Make the goods later, no new order' : way ? 'A way without a new order' : 'No way helps in time', bad: !way },
     check: { job: 'Check the plan again', found: bad ? `${bad} mistake${bad > 1 ? 's' : ''} found` : `All ${w.checks?.list.length ?? 0} points are right`, bad: bad > 0 },
     decide: { job: 'Decide', found: w.approved_by ? `${w.approved_by} said yes` : `${inr(way?.cost ?? 0)} extra, ${inr(l?.heldUp ?? 0)} of sales at risk` },
-    send: { job: 'Send the order', found: w.trail.some((x) => x.kind === 'accepted') ? `${buy?.supplier ?? 'The supplier'} accepted it` : 'Sent' },
+    send: plan ? { job: 'Change the production plan', found: w.approved_by ? 'The new days are in the plan' : '' } : { job: 'Send the order', found: w.trail.some((x) => x.kind === 'accepted') ? `${buy?.supplier ?? 'The supplier'} accepted it` : 'Sent' },
     goods: { job: 'Follow the goods to the line', found: w.status === 'done' ? `The goods are here. ${who} keeps running` : t?.kind === 'arrived' ? 'Arrived, Quality tests them' : `They come on ${way && l ? d1(p.deliveries.find((d) => w.follows.includes(d.id) && d.po === t?.po)?.arrives || l.days[Math.max(0, (buy?.from ?? 1) - 1)]) : ''}` },
   };
 }
@@ -124,7 +125,7 @@ function Scene({ act, w, talks, all }: { act: Act; w: Work; talks: Msg[]; all: M
   if (act === 'ways') return <Way w={w} />;
   if (act === 'check') return <Checked w={w} />;
   if (act === 'decide') return <Decision w={w} />;
-  if (act === 'send') return <Ordered w={w} />;
+  if (act === 'send') return w.trail.some((t) => t.kind === 'order') ? <Ordered w={w} /> : <Moved w={w} />;
   return <Goods w={w} />;
 }
 
@@ -138,12 +139,18 @@ function CustomerOrders({ w }: { w: Work }) {
 
 /* ---------- the decision ---------- */
 function Decision({ w }: { w: Work }) {
-  const p = useP(), way = w.ways[w.pick], unit = unitOf(p, w.part), buy = way?.chosen.find((c) => c.kind === 'other_source'), wrote = [...w.steps].reverse().find((s) => s.who === 'Person' && s.text.includes(' wrote: '))?.text;
+  const p = useP(), way = w.ways[w.pick], unit = unitOf(p, w.part), buy = way?.chosen.find((c) => c.kind === 'other_source'), wrote = [...w.steps].reverse().find((s) => s.who === 'Person' && / (wrote|chose): /.test(s.text))?.text;
   if (!w.approved_by && w.status !== 'needs_you') return <p className="px-big"><i className="sp1" /> The agents work with what you wrote. {w.steps.at(-1)?.text}</p>;
   if (!way) return <p className="px-big">No way helps in time. Please tell the customer early.</p>;
-  return <><p className="px-big">{buy ? <>{w.approved_by ? 'Approved: ' : 'Buy '}<b>{num(buy.qty)} {unit} from {buy.supplier}</b>{w.approved_by ? '.' : '?'} {way.covers ? 'Then the line keeps running.' : `${num(way.left)} ${unit} still stay missing.`}</> : way.chosen.map((c) => c.title).join('. ')}</p>
+  return <><p className="px-big">{buy ? <>{w.approved_by ? 'Approved: ' : 'Buy '}<b>{num(buy.qty)} {unit} from {buy.supplier}</b>{w.approved_by ? '.' : '?'} {way.covers ? 'Then the line keeps running.' : `${num(way.left)} ${unit} still stay missing.`}</> : laterText(way) ? <>{w.approved_by ? 'Approved: make ' : 'Make '}<b>{laterText(way)}</b>{w.approved_by ? '.' : '?'} {way.covers ? 'Then the line keeps running, and nothing is bought.' : ''}</> : way.chosen.map((c) => c.title).join('. ')}</p>
     <div className="px-money lx-m"><span>Extra cost<b>{inr(way.cost)}</b></span><span title="Goods that could not be made in time. The customer may still take them later.">Sales at risk without it<b>{inr(w.before?.heldUp ?? 0)}</b></span><Approve w={w} /></div>
-    {wrote && <p className="px-wrote"><Icon name="talk" size={16} />{wrote}</p>}{way.covers && <Tight w={w} />}{w.status === 'needs_you' && <GuideBar w={w} spot="decide" />}</>;
+    {wrote && <p className="px-wrote"><Icon name="talk" size={16} />{wrote}</p>}<LateGoods way={way} />{way.covers && <Tight w={w} />}{w.status === 'needs_you' && <GuideBar w={w} spot="decide" />}</>;
+}
+
+/* ---------- the production plan was changed, nothing was bought ---------- */
+function Moved({ w }: { w: Work }) {
+  const p = useP(), way = w.ways[w.pick], step = way?.chosen.find((c) => c.kind === 'later' || c.kind === 'swap');
+  return <><p className="px-big">{way && laterText(way) ? <>Makes <b>{laterText(way)}</b>.</> : step?.title} Nothing has to be bought.</p><p className="px-sub">{step?.detail.split('. ')[0]}. {lineOf(p, w)?.name} keeps running.</p>{way && <LateGoods way={way} asked />}{way && w.before && <Days l={w.before} balance={way.balance} plant={w.plant} plan={way.chosen} small />}</>;
 }
 
 /* ---------- the goods ---------- */

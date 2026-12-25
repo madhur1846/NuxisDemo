@@ -39,7 +39,11 @@ The page of an agent shows only what it did. A click on a line shows that step.
 
 **The team:** four agents, each with a whole job, its own page and its own rights. Shortage agent (will a line stop, and the way out), Follow-up agent (all open orders, suppliers, goods on the way), Ordering agent (what to order today, and adds up every plan and every order line again with its own count before it asks for a yes), Rejected goods agent (claims, replacement, payment on hold). The rights are in `shared/team.ts`; the server refuses a step to an agent that has no right to it.
 
-**Your own plan:** under every step there is a box "Do you have a better plan?", and every line of a plan or an order list has "Change". Write in Hindi, Hinglish or English, for example "Eastgate se 2600 m lo". The agent shows what it understood, what it did not understand, the new cost and whether the line keeps running. Nothing happens before the yes. The usual sentences are read by fixed rules, free. When Qwen or Claude is chosen, it can rewrite an unusual sentence; the same rules and checks then decide.
+**Your own plan:** next to the decision there is a box "Do you have a better plan?".
+- With an API key, Claude reads any sentence in Hindi, Hinglish or English, also with typing mistakes, for example "we can deliver 4 days later, but no extra cost". It lets the software try plans (at most 6) and shows the one that fits. When it is not possible, it shows the closest one and says so. All sums are done by normal code, and an amount Claude made up is not shown. One question costs about $0.05 (an estimate), the real cost is shown after it. Nothing is asked before you press "Ask Claude".
+- The buttons below it (the customer can wait, extra cost, new order from) do the same without AI, without internet and for free.
+- Without a key only simple sentences are read, for example "Eastgate se 2600 m lo".
+- When a customer gets goods later, the agent lists which goods, the old and the new day. Planning is asked, and the CFO has to say yes. The agent does not know if the customer accepts it. Nothing happens before the yes.
 
 **Simulated:** suppliers, colleagues, WhatsApp, phone calls, email and the ERP. Nothing leaves this computer. Orders are written to `outbox/purchase/`.
 

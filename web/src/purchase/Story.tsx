@@ -8,7 +8,7 @@ import { CallButton, HOW, d1, dayName, nameOf, num, unitOf, useP, wd } from './k
 import { PlayBox } from './Purchase.tsx';
 import { Approve, Plan } from './WorkPage.tsx';
 import { OrderPaper } from './Records.tsx';
-import { GuideBar } from './Guide.tsx';
+import { GuideBar, LateGoods } from './Guide.tsx';
 import { By } from './Team.tsx';
 
 const BY: Record<Scene, string> = { stock: 'Shortage agent', ask: 'Follow-up agent', ways: 'Shortage agent', check: 'Ordering agent', decide: 'Ordering agent', goods: 'Follow-up agent' }, FROM: Partial<Record<Scene, string>> = { ask: 'Shortage agent', ways: 'Follow-up agent', check: 'Shortage agent', goods: 'Ordering agent' };
@@ -145,14 +145,17 @@ export function Checked({ w }: { w: Work }) {
 
 /* ---------- 5. the decision ---------- */
 function Decide({ w }: { w: Work }) {
-  const way = w.ways[w.pick], held = w.before?.heldUp ?? 0, wrote = [...w.steps].reverse().find((s) => s.who === 'Person' && s.text.includes(' wrote: '))?.text;
+  const way = w.ways[w.pick], held = w.before?.heldUp ?? 0, wrote = [...w.steps].reverse().find((s) => s.who === 'Person' && / (wrote|chose): /.test(s.text))?.text;
   if (!way) return <p className="px-big">Nothing to decide.</p>;
   return <>
     <div className="px-money"><span>Spend<b>{inr(way.cost)}</b>extra</span><i /><span title="Goods that could not be made in time. The customer may still take them later.">Sales at risk<b>{inr(held)}</b>{way.covers ? 'without this plan' : 'only a part is covered'}</span><Approve w={w} /></div>
     {wrote && <p className="px-wrote"><Icon name="talk" size={16} />{wrote}</p>}
-    <Plan w={w} />
+    <Plan w={w} /><LateGoods way={way} />
   </>;
 }
+
+/** The step changes the production plan. No goods belong to it. */
+const isMove = (c: { kind: string }) => c.kind === 'swap' || c.kind === 'later';
 
 /* ---------- 6. the goods ---------- */
 export function Goods({ w }: { w: Work }) {
@@ -162,9 +165,9 @@ export function Goods({ w }: { w: Work }) {
   const rows = [...way.chosen].sort((x, y) => y.from - x.from).map((c) => {
     const usable = days[c.from] ?? '', d = c.kind === 'special' ? left.find((x) => x.id === c.ref) : ['other_source', 'transfer'].includes(c.kind) ? left.findLast((x) => Math.abs(x.qty - c.qty) < 0.01 && (c.kind === 'transfer' ? x.kind === 'transfer' : x.supplier === c.supplier)) : undefined;
     if (d) left.splice(left.indexOf(d), 1);
-    const here = !d && c.kind !== 'swap', ready = !!usable && p.day >= usable;
-    const at = c.kind === 'swap' ? 1 : c.kind === 'check_lot' ? (ready ? 1 : 0) : here ? (ready ? 3 : 2) : d?.sent ? 1 : 0;
-    const names = c.kind === 'swap' ? ['Asked Planning', 'Plan changed'] : c.kind === 'check_lot' ? ['First in line at quality', `Usable ${usable ? d1(usable) : ''}`] : [c.kind === 'other_source' ? 'Ordered' : 'Booked', 'On the road', 'Arrived', `Usable ${usable ? d1(usable) : ''}`];
+    const here = !d && !isMove(c), ready = !!usable && p.day >= usable;
+    const at = isMove(c) ? 1 : c.kind === 'check_lot' ? (ready ? 1 : 0) : here ? (ready ? 3 : 2) : d?.sent ? 1 : 0;
+    const names = isMove(c) ? ['Asked Planning', 'Plan changed'] : c.kind === 'check_lot' ? ['First in line at quality', `Usable ${usable ? d1(usable) : ''}`] : [c.kind === 'other_source' ? 'Ordered' : 'Booked', 'On the road', 'Arrived', `Usable ${usable ? d1(usable) : ''}`];
     return { c, d, at, names };
   }).sort((x, y) => way.chosen.indexOf(x.c) - way.chosen.indexOf(y.c));
   return <>

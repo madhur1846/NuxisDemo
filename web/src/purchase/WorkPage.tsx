@@ -18,7 +18,7 @@ export function WorkPage({ id }: { id: string }) {
   </>;
 }
 
-const ICON: Record<Chosen['kind'], string> = { check_lot: 'check', transfer: 'truck', special: 'truck', other_source: 'orders', new_order: 'orders', payment: 'payments', swap: 'statements' };
+const ICON: Record<Chosen['kind'], string> = { check_lot: 'check', transfer: 'truck', special: 'truck', other_source: 'orders', new_order: 'orders', payment: 'payments', swap: 'statements', later: 'today' };
 /** The yes. Only the person who may decide sees the button. */
 export function Approve({ w }: { w: Work }) {
   const { me, state, run } = useApp(), [busy, setBusy] = useState(false), who = state.people.find((x) => x.id === w.approver);

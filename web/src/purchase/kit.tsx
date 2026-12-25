@@ -19,6 +19,8 @@ export const wd = (iso: string) => { const [y, m, d] = iso.split('-').map(Number
 export const caseHref = (id: string) => `#/p/case/${id}`;
 export const partHref = (l: { part: string; plant: number }) => `#/p/material/${l.part}/${l.plant}`;
 export const supHref = (name: string) => `#/p/suppliers/${encodeURIComponent(name)}`;
+/** The status of one case. A changed production plan brings no goods. */
+export const caseStatus = (w: Pick<Work, 'status' | 'follows' | 'kind' | 'steps'>) => (w.status === 'watching' && w.kind === 'rescue' && !w.follows.length && w.steps.some((s) => s.text === 'Production plan changed') ? { text: 'Plan changed', cls: 'new' } : STATUS[w.status]);
 export const STATUS: Record<WorkStatus, { text: string; cls: string }> = { new: { text: 'Pending', cls: 'off' }, working: { text: 'Working on it', cls: 'working' }, waiting: { text: 'Waiting for reply', cls: 'wait' }, needs_you: { text: 'Approval required', cls: 'needs' }, watching: { text: 'Goods on the way', cls: 'new' }, done: { text: 'Closed', cls: 'fin' } };
 export const KINDS = { rescue: 'Shortage', confirm: 'Follow-up', orders: 'Orders', replace: 'Rejected goods' } as const;
 export function Status({ w }: { w: Work }) {
@@ -43,14 +45,14 @@ export const atRisk = (p: PState) => p.ledgers.filter((l) => dangerDays(p, l).so
 const daysOf = (n: number, iso: string) => `${num(n)} short on ${d1(iso)}`;
 /** Where a case stands: what happened, who has to move now, and what comes then. Every page takes it from here, so no two pages can say different things. */
 export function stand(p: PState, w: Work, people: { id: string; name: string }[]): { what: string; waits: string; next: string; text: string; cls: string } {
-  const unit = unitOf(p, w.part), who = people.find((x) => x.id === w.approver)?.name ?? '', last = w.steps.at(-1)?.text ?? '', s = STATUS[w.status], base = { text: s.text, cls: s.cls }, buy = w.ways[w.pick]?.chosen.find((c) => c.kind === 'other_source');
+  const unit = unitOf(p, w.part), who = people.find((x) => x.id === w.approver)?.name ?? '', last = w.steps.at(-1)?.text ?? '', s = caseStatus(w), base = { text: s.text, cls: s.cls }, buy = w.ways[w.pick]?.chosen.find((c) => c.kind === 'other_source');
   const gap = (() => { const l = w.before; if (!l || l.stop < 0) return ''; const red = l.days.map((d, i) => ({ d, b: l.balance[i], n: l.need[i] })).filter((x) => x.b < -0.005 && x.n > 0), end = red.at(-1); return red.length > 1 ? `${daysOf(-red[0].b, red[0].d).replace(' short', ` ${unit} short`)}, ${num(-end!.b)} ${unit} by ${d1(end!.d)}` : red.length ? daysOf(-red[0].b, red[0].d).replace(' short', ` ${unit} short`) : ''; })();
   if (w.status === 'done') return { ...base, what: w.headline, waits: 'Nobody', next: `Closed on ${d1(w.closed)}`, text: 'Closed' };
   if (w.status === 'needs_you') return { ...base, what: gap || w.headline, waits: who, next: buy ? `Order ${num(buy.qty)} ${unit} from ${buy.supplier}` : w.kind === 'orders' ? 'Send the orders' : 'Carry out the plan' };
   if (w.status === 'watching') {
     const t = w.trail.at(-1), d = p.deliveries.find((x) => w.follows.includes(x.id) && (!t?.po || x.po === t.po));
     if (w.kind === 'replace') return { ...base, what: `${num(w.orders[0]?.qty ?? 0)} ${unit} rejected, ${inr(w.orders[0]?.amount ?? 0)} not paid`, waits: w.supplier, next: d ? `New goods ${d.sent ? `arrive ${d1(d.arrives)}` : `leave ${d1(d.leaves)}`}` : 'Close the case', text: d?.sent ? 'On the road' : 'Waits for new goods' };
-    if (!t) return { ...base, what: w.headline, waits: 'The goods', next: 'Close the case' };
+    if (!t) return { ...base, what: w.headline, waits: w.follows.length ? 'The goods' : 'The days of the changed plan', next: 'Close the case' };
     const po = t.po, bad = t.less > 0;
     if (t.kind === 'order') return { ...base, what: `${po} sent to ${buy?.supplier ?? 'the supplier'}`, waits: 'The ERP', next: 'Entry number comes back', text: 'Order sent' };
     if (t.kind === 'erp') return { ...base, what: `${po} is in the ERP`, waits: d?.supplier ?? buy?.supplier ?? 'The supplier', next: 'Accepts the order', text: 'In the ERP' };

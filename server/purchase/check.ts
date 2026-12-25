@@ -3,7 +3,7 @@ import type { NewOrder, Way, Work, World } from '../../shared/purchase.ts';
 import type { Check } from '../../shared/team.ts';
 import { inr } from '../rules.ts';
 import { comingOf, partOf, trust } from './engine.ts';
-import { addWork } from './calendar.ts';
+import { addWork, workBetween } from './calendar.ts';
 import { num, short } from './people.ts';
 import { applyWay } from './rescue.ts';
 
@@ -48,6 +48,12 @@ export function checkPlan(w: World, work: Work, way: Way): Check[] {
   const sum = way.chosen.reduce((a, c) => a + c.cost, 0), buy = buys.reduce((a, c) => a + Math.round(c.qty * (src(c.supplier)?.rate ?? 0)), 0);
   out.push({ ok: Math.abs(sum - way.cost) <= 1 && Math.abs(buy - way.buy) <= 1, text: 'The cost is added up right', detail: `${inr(sum)} extra${buy ? `, orders of ${inr(buy)}` : ''}.` });
   if (way.chosen.some((c) => c.kind === 'swap')) { const late = (x: World) => x.plan.filter((r) => r.ship_by && r.date > r.ship_by).length; out.push({ ok: late(next) <= late(w), text: 'Customers still get their goods in time', detail: 'Every changed production day against the delivery day of the customer.' }); }
+  const later = way.chosen.find((c) => c.kind === 'later');
+  if (later) {
+    const allowed = work.wish?.late ?? 0, days = (r: { ship_by: string; date: string }) => workBetween(r.ship_by, r.date, w.closed_days), late = next.plan.filter((r) => r.date > r.ship_by && days(r) > days(w.plan.find((x) => x.id === r.id)!)), worst = Math.max(0, ...late.map(days)), wrong = late.find((r) => !w.bom.some((b) => b.product === r.product && b.part === work.part));
+    out.push({ ok: worst <= allowed && !wrong, text: 'Goods are late only as much as you allowed', detail: wrong ? `Goods for ${w.products.find((p) => p.code === wrong.product)!.customer} would be late too.` : worst ? `At most ${worst} working day${worst > 1 ? 's' : ''} late, you allowed ${allowed}. No other customer gets the goods later.` : 'No customer gets the goods later than promised.' });
+    const twice = next.plan.some((r, i) => next.plan.some((x, j) => j > i && x.line === r.line && x.date === r.date)); out.push({ ok: !twice, text: 'Every line makes one product a day', detail: twice ? 'Two products are planned for the same day.' : 'Counted again for the changed production plan.' });
+  }
   return out;
 }
 

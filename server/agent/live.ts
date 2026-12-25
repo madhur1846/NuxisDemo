@@ -53,6 +53,7 @@ function count(u: Anthropic.Beta.Messages.BetaUsage, model: Model) {
 }
 
 // One request at a time, so four agents do not fill the memory of the computer. A person who asks something goes first.
+type Tools = Anthropic.Beta.Messages.BetaToolUnion[];
 const line: { person: boolean; go: () => void }[] = [];
 let busy = false;
 async function myTurn(person: boolean) {
@@ -60,7 +61,7 @@ async function myTurn(person: boolean) {
   busy = true;
 }
 function nextInLine() { const next = line.shift(); if (next) next.go(); else busy = false; }
-async function sendToQwen(messages: Anthropic.Beta.Messages.BetaMessageParam[], system: string, tools?: typeof toolList, output?: Anthropic.Beta.Messages.BetaOutputConfig) {
+async function sendToQwen(messages: Anthropic.Beta.Messages.BetaMessageParam[], system: string, tools?: Tools, output?: Anthropic.Beta.Messages.BetaOutputConfig) {
   await startQwen();
   await myTurn(tools !== toolList);
   try {
@@ -68,7 +69,7 @@ async function sendToQwen(messages: Anthropic.Beta.Messages.BetaMessageParam[], 
   } finally { nextInLine(); }
 }
 
-async function send(model: Model, messages: Anthropic.Beta.Messages.BetaMessageParam[], system: string, tools?: typeof toolList, output?: Anthropic.Beta.Messages.BetaOutputConfig) {
+async function send(model: Model, messages: Anthropic.Beta.Messages.BetaMessageParam[], system: string, tools?: Tools, output?: Anthropic.Beta.Messages.BetaOutputConfig) {
   if (model === 'qwen') return sendToQwen(messages, system, tools, output);
   const spent = getSetting('usage', { cost: 0 }).cost, limit = spendLimit();
   if (spent >= limit) throw new Error(`The spending limit of $${limit.toFixed(2)} is reached. Claude is off until someone raises it on the AI control page.`);
@@ -236,6 +237,52 @@ Answer with JSON only, with the fields: ${Object.keys(ReplyOut.shape).join(', ')
   count(reply.usage, model);
   if (reply.stop_reason !== 'end_turn') throw new Error(`${NAMES[model]} did not finish.`);
   const said = words(reply); return ReplyOut.parse(JSON.parse(said.slice(said.indexOf('{'), said.lastIndexOf('}') + 1)));
+}
+
+const HELP = z.enum(['own_vehicle', 'other_plant', 'quality_lot', 'change_production_days', 'another_supplier']);
+const TryPlan = z.object({
+  customer_can_wait_days: z.number().int().min(0).max(10).nullable().default(null).describe('How many working days the customer may get the goods later at most. Null if the person said nothing about it'),
+  max_extra_cost: z.number().min(0).nullable().default(null).describe('The most it may cost extra, in rupees. 0 for no extra cost. Null for no limit'),
+  buy: z.array(z.object({ supplier: z.string().describe('Full name from the facts'), amount: z.number().min(0).describe('0 when the person gave no amount'), at_most: z.boolean().default(false) })).default([]),
+  do_not_buy_from: z.array(z.string()).default([]),
+  must_use: z.array(HELP).default([]).describe('Ways that have to be in the plan'), do_not_use: z.array(HELP).default([]).describe('Ways the person does not want'),
+  supplier_told_me: z.object({ supplier: z.string(), lots: z.array(z.object({ amount: z.number().positive(), leaves: z.string().describe('YYYY-MM-DD') })).default([]), cannot: z.boolean().default(false).describe('True when they cannot supply it') }).nullable().default(null).describe('Only for news the person heard from a supplier'),
+  stock_is: z.number().min(0).nullable().default(null).describe('Only when the person says the count in the store is different: the right count'),
+  ask_first: z.array(z.object({ who: z.string().describe('A supplier, or Quality, Stores, Planning, Accounts'), amount: z.number().min(0).default(0), by_phone: z.boolean().default(false) })).default([]).describe('Somebody the person wants asked again before a plan is made'),
+  send_to_cfo: z.boolean().default(false),
+});
+export type TryIn = z.infer<typeof TryPlan>;
+const ShowPlan = z.object({
+  plan: z.number().int().min(0).describe('The number of the try to show. 0 if you ask a question back'),
+  exact: z.boolean().default(true).describe('False when the plan is not exactly what the person asked for'),
+  message: z.string().default('').describe('At most 3 short sentences to the person'), question: z.string().default('').describe('Only with plan 0: one short question or the reason why it cannot be done'),
+});
+const asTool = (name: string, description: string, shape: z.ZodType): Anthropic.Beta.Messages.BetaTool => { const { $schema: _drop, ...schema } = z.toJSONSchema(shape, { io: 'input' }) as Record<string, unknown>; return { name, description, input_schema: schema as Anthropic.Beta.Messages.BetaTool['input_schema'] }; };
+const PLAN_TOOLS = [asTool('try_plan', 'Calculates the best plan under these conditions: production plan, stock, deliveries, suppliers and customers. It changes nothing. Leave out what the person said nothing about.', TryPlan), asTool('show_plan', 'Hands over the result. Call it once, at the end.', ShowPlan)];
+
+export const spentSoFar = () => getSetting('usage', { cost: 0 }).cost;
+/** The model finds out what a person means and tries plans until one fits. What a plan does is worked out by the code behind "run". */
+export async function planWithTools(model: Model, note: string, system: string, run: (input: TryIn) => string): Promise<z.infer<typeof ShowPlan>> {
+  const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [{ role: 'user', content: `The person says:\n${note}` }];
+  for (let turn = 0, tries = 0; turn < 7; turn++) {
+    const reply = await send(model, messages, system, PLAN_TOOLS, { effort: 'low' });
+    count(reply.usage, model);
+    if (reply.stop_reason === 'refusal') throw new Error(`${NAMES[model]} declined this instruction.`);
+    messages.push({ role: 'assistant', content: reply.content });
+    if (reply.stop_reason === 'end_turn') { messages.push({ role: 'user', content: 'Please hand over the result with show_plan.' }); continue; }
+    if (reply.stop_reason !== 'tool_use') throw new Error(`${NAMES[model]} stopped early.`);
+    const results: Anthropic.Beta.Messages.BetaToolResultBlockParam[] = []; let end: z.infer<typeof ShowPlan> | null = null;
+    for (const call of reply.content) {
+      if (call.type !== 'tool_use') continue;
+      const give = (content: string, is_error = false) => results.push({ type: 'tool_result', tool_use_id: call.id, content, ...(is_error ? { is_error } : {}) });
+      if (call.name === 'show_plan') { const x = ShowPlan.safeParse(call.input); if (!x.success) give(`The input does not fit: ${z.prettifyError(x.error)}`, true); else if (x.data.plan > tries) give(`There are only ${tries} tries so far.`, true); else { end = x.data; give('Shown.'); } }
+      else if (call.name === 'try_plan') { const x = TryPlan.safeParse(call.input); if (!x.success) give(`The input does not fit: ${z.prettifyError(x.error)}`, true); else if (tries >= 6) give('No more tries. Please hand over the best one with show_plan.', true); else { const text = run(x.data); if (text.startsWith('{"try":')) tries++; give(text); } }
+      else give(`There is no tool called ${call.name}.`, true);
+    }
+    if (end) return end;
+    messages.push({ role: 'user', content: results });
+  }
+  throw new Error(`${NAMES[model]} did not reach a result.`);
 }
 
 const WishOut = z.object({ sentences: z.array(z.string()).describe('Short plain sentences, one wish each') });

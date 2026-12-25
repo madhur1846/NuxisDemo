@@ -34,6 +34,22 @@ const PROMISE = /\b(can|will|could) (give|supply|send|deliver|leave|dispatch)\b|
 const ASK = /\b(ask|asking|call|phone|ring|remind|follow up|check with|talk to|whatsapp|poocho|pucho|puchho|poochho|puch|pooch|baat karo|baat kar)\b/;
 export interface Read { intents: Intent[]; understood: string[]; missed: string[]; question: string }
 
+/** One wish in plain words, for the person to check. For what a model or the buttons have set. */
+export function wordsOf(i: Intent, unit: string): string {
+  if (i.do === 'late') return `The customer can wait up to ${i.days} working day${i.days > 1 ? 's' : ''}.`;
+  if (i.do === 'budget') return i.amount ? `It may cost at most ₹${num(i.amount)} extra.` : 'It may cost nothing extra.';
+  if (i.do === 'qty') return `${i.upto ? 'At most' : 'Buy'} ${num(i.qty)} ${unit} from ${i.supplier}.`;
+  if (i.do === 'ask') return `${i.phone ? 'Call' : 'Ask'} ${i.to}${i.qty ? ` for ${num(i.qty)} ${unit}` : ''} first. The plan waits for the answer.`;
+  if (i.do === 'said') return i.answer.no ? `${i.supplier} cannot supply it.` : `${i.supplier} told you: ${i.answer.lots.map((l) => `${num(l.qty)} ${unit} leave on ${short(l.date)}`).join(', ')}.`;
+  if (i.do === 'stock') return `There are really ${num(i.to)} ${unit} in the store.`;
+  if (i.do === 'cfo') return 'The CFO should decide on this.';
+  if (i.do === 'line') return '';
+  const [kind, ...rest] = i.what.split(' '), who = rest.join(' '), no = i.do === 'no';
+  if (kind === 'supplier') return no ? `Take nothing extra from ${who}.` : `Buy from ${who}.`;
+  if (kind === 'special') return no ? `No own vehicle to ${who}.` : `Collect it from ${who} with our own vehicle.`;
+  return ({ other_source: ['No new order from anybody.', 'Buy it from another supplier.'], special: ['No own vehicle.', 'Collect it with our own vehicle.'], swap: ['The production days stay as they are.', 'Change the order of the production days.'], transfer: ['Nothing is taken from the other plant.', 'Bring stock from the other plant.'], check_lot: ['The lot in quality is left alone.', 'Use the lot that waits in quality.'] } as Record<string, [string, string]>)[who]?.[no ? 0 : 1] ?? '';
+}
+
 export function readWish(note: string, d: World, w: Work, step = ''): Read {
   const out: Read = { intents: [], understood: [], missed: [], question: '' }, unit = w.part ? partOf(d, w.part).unit : '';
   const add = (i: Intent, text: string) => { out.intents.push(i); if (!out.understood.includes(text)) out.understood.push(text); };
