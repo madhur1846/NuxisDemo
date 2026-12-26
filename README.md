@@ -40,7 +40,7 @@ The page of an agent shows only what it did. A click on a line shows that step.
 **The team:** four agents, each with a whole job, its own page and its own rights. Shortage agent (will a line stop, and the way out), Follow-up agent (all open orders, suppliers, goods on the way), Ordering agent (what to order today, and adds up every plan and every order line again with its own count before it asks for a yes), Rejected goods agent (claims, replacement, payment on hold). The rights are in `shared/team.ts`; the server refuses a step to an agent that has no right to it.
 
 **Your own plan:** next to the decision there is a box "Do you have a better plan?".
-- With an API key, Claude reads any sentence in Hindi, Hinglish or English, also with typing mistakes, for example "we can deliver 4 days later, but no extra cost". It lets the software try plans (at most 6) and shows the one that fits. When it is not possible, it shows the closest one and says so. All sums are done by normal code, and an amount Claude made up is not shown. One question costs about $0.05 (an estimate), the real cost is shown after it. Nothing is asked before you press "Ask Claude".
+- With an API key, Claude reads any sentence in Hindi, Hinglish or English, also with typing mistakes, for example "we can deliver 4 days later, but no extra cost". It lets the software try plans (at most 6) and shows the one that fits. When it is not possible, it shows the closest one and says so. All sums are done by normal code, and an amount Claude made up is not shown. Nothing is asked before you press "Ask Claude".
 - The buttons below it (the customer can wait, extra cost, new order from) do the same without AI, without internet and for free.
 - Without a key only simple sentences are read, for example "Eastgate se 2600 m lo".
 - When a customer gets goods later, the agent lists which goods, the old and the new day. Planning is asked, and the CFO has to say yes. The agent does not know if the customer accepts it. Nothing happens before the yes.
@@ -63,17 +63,17 @@ Open the file `.env` in this folder and paste the key after `ANTHROPIC_API_KEY=`
 
 The button in the top bar chooses who does the reading. It counts for the next items and questions, not for finished ones.
 
-| Choice | Cost | Use it for |
+| Choice | Needs | Use it for |
 |---|---|---|
-| **Demo** | Free | The normal start. The same tools read the same files, but the conclusions of the harder cases were written before. |
-| **Qwen** | Free | Testing. A small model on this computer. It makes more mistakes than Claude, so check the amounts. |
-| **Claude** | API credit | The demo. The app asks before it switches. |
+| **Demo** | Nothing | The normal start. The same tools read the same files, but the conclusions of the harder cases were written before. |
+| **Qwen** | Nothing | Testing. A small model on this computer. It makes more mistakes than Claude, so check the amounts. |
+| **Claude** | API key | The demo. The app asks before it switches. |
 
 While Qwen is chosen, nothing is sent to Claude. After each start and each reset the app is back on Demo.
 
-**What Claude costs (estimates):** about $0.10 for an item that needs reading, about $1.50 for a full run, about $0.02 for a question or an instruction. In Demo, single buttons such as "Check live with Claude" cost the same. Claude stops at the spending limit on the AI control page ($1 at first). The Claude Console has the real number.
+Claude uses the credit of your API key, also for single buttons such as "Check live with Claude" in Demo. It stops at a limit (`AI_SPEND_LIMIT` in `.env`). When the limit is reached, the AI control page shows a field to raise it. The Claude Console shows what was used.
 
-`npm run check-agent` compares six main cases with the known answers (Claude, about $0.55). One case: `npm run check-agent -- PO-2`. With Qwen, free: `npm run check-agent -- --qwen`.
+`npm run check-agent` compares six main cases with the known answers (with Claude). One case: `npm run check-agent -- PO-2`. With Qwen: `npm run check-agent -- --qwen`.
 
 Claude receives the bill pictures and records of a case. The default model is claude-sonnet-5-6. You can switch to claude-opus-5-6 in `.env`; it costs twice as much per token and requires that Anthropic keeps requests for 30 days. If a safety check declines a request, the API retries it on another Claude model.
 

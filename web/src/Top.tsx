@@ -13,9 +13,9 @@ export function AgentPicker({ pick, employee = false, forYou = 0 }: { pick: (j: 
 }
 
 const ENGINES: { key: Engine; name: string; help: string }[] = [
-  { key: 'saved', name: 'Demo', help: 'Demo answers, prepared before on the same files. Free.' },
-  { key: 'qwen', name: 'Qwen', help: 'Runs on this computer. Free, for testing.' },
-  { key: 'claude', name: 'Claude', help: 'Uses your API credit.' },
+  { key: 'saved', name: 'Demo', help: 'Demo answers, prepared before on the same files.' },
+  { key: 'qwen', name: 'Qwen', help: 'Runs on this computer, for testing.' },
+  { key: 'claude', name: 'Claude', help: 'Claude reads the files live.' },
 ];
 
 /** Dark in the top bar, and the same choice in light on the AI control page. */
@@ -28,7 +28,7 @@ export function EnginePicker({ light = false }: { light?: boolean }) {
   const click = (k: Engine) => {
     if (k === ai.engine) return;
     if (k === 'claude') return setAsking(true);
-    void choose(k, k === 'saved' ? 'Demo answers. Free.' : 'Qwen is starting on this computer. Free.');
+    void choose(k, k === 'saved' ? 'Demo answers.' : 'Qwen is starting on this computer.');
   };
   const starting = ai.engine === 'qwen' && ai.qwen !== 'ready';
   return (
@@ -37,8 +37,7 @@ export function EnginePicker({ light = false }: { light?: boolean }) {
       {asking && <Box close={close}>
         {ai.hasKey ? <>
           <h1>Use Claude from now on?</h1>
-          <p className="so">This uses your API credit. About $0.10 for an item that needs reading, about $1.50 for all of them, and about $0.02 for a question.</p>
-          <p className="so" style={{ marginTop: 8 }}>Used so far: about ${ai.cost.toFixed(2)}. Claude stops at ${ai.spendLimit.toFixed(2)}. You can change this limit on the AI control page.</p>
+          <p className="so">Claude then reads the papers live and answers the questions. It needs the internet.</p>
           <div className="ac"><button className="b p" onClick={() => { close(); void choose('claude', 'Claude is on.'); }}>Use Claude</button><button className="b" onClick={close}>Cancel</button></div>
         </> : <>
           <h1>Claude needs an API key</h1>

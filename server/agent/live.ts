@@ -72,7 +72,7 @@ async function sendToQwen(messages: Anthropic.Beta.Messages.BetaMessageParam[], 
 async function send(model: Model, messages: Anthropic.Beta.Messages.BetaMessageParam[], system: string, tools?: Tools, output?: Anthropic.Beta.Messages.BetaOutputConfig) {
   if (model === 'qwen') return sendToQwen(messages, system, tools, output);
   const spent = getSetting('usage', { cost: 0 }).cost, limit = spendLimit();
-  if (spent >= limit) throw new Error(`The spending limit of $${limit.toFixed(2)} is reached. Claude is off until someone raises it on the AI control page.`);
+  if (spent >= limit) throw new Error('Claude has reached its limit and is off until someone raises it on the AI control page.');
   return claude().beta.messages.create({
     model: config.model,
     max_tokens: 12000,
@@ -265,7 +265,6 @@ const ShowPlan = z.object({
 const asTool = (name: string, description: string, shape: z.ZodType): Anthropic.Beta.Messages.BetaTool => { const { $schema: _drop, ...schema } = z.toJSONSchema(shape, { io: 'input' }) as Record<string, unknown>; return { name, description, input_schema: schema as Anthropic.Beta.Messages.BetaTool['input_schema'] }; };
 const PLAN_TOOLS = [asTool('try_plan', 'Calculates the best plan under these conditions: production plan, stock, deliveries, suppliers and customers. It changes nothing. Leave out what the person said nothing about.', TryPlan), asTool('show_plan', 'Hands over the result. Call it once, at the end.', ShowPlan)];
 
-export const spentSoFar = () => getSetting('usage', { cost: 0 }).cost;
 /** The model finds out what a person means and tries plans until one fits. What a plan does is worked out by the code behind "run". */
 export async function planWithTools(model: Model, note: string, system: string, run: (input: TryIn) => string): Promise<z.infer<typeof ShowPlan>> {
   const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [{ role: 'user', content: `The person says:\n${note}` }];

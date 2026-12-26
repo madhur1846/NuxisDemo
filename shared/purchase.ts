@@ -93,7 +93,7 @@ export type Intent =
 export interface Choices { wait: number; cost: number | null; from: string }
 export interface GuideAnswer {
   note: string; question: string; understood: string[]; /** Parts of the text nothing was understood from. */ missed: string[]; by: 'words' | 'qwen' | 'ai' | 'choice';
-  /** What Claude says about it, the plans it tried, and whether the shown plan is only the closest one. */ says: string; tried: { text: string; result: string; ok: boolean }[]; near: boolean; /** Why Claude did not read it, although it was asked to. */ offline: string; /** Dollars, about. */ paid: number;
+  /** What Claude says about it, the plans it tried, and whether the shown plan is only the closest one. */ says: string; tried: { text: string; result: string; ok: boolean }[]; near: boolean; /** Why Claude did not read it, although it was asked to. */ offline: string;
   way: Way | null; before: Ledger | null; was: { cost: number; left: number; covers: boolean } | null; /** Nothing has to be bought any more. */ solved: boolean;
   fresh: string[]; dropped: string[]; lines: { id: string; name: string; was: string; now: string; amount: number; effect: string; bad: boolean }[];
   asks: { to: string; person: string; how: Msg['how']; text: string; english: string }[]; effect: string; /** Who has to say yes instead. */ then: string;

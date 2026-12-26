@@ -32,7 +32,7 @@ export function Guide({ item, only = null, close }: { item: ItemDetail; only?: n
         {plan?.question ? <div className="nt am"><b>The agent answers:</b> {plan.question}</div> : <p className="so">Say in your own words what it should do. It first shows you what it understood. Nothing happens before your yes.</p>}{off}
         <label className="fl">Your instruction<textarea autoFocus rows={4} maxLength={600} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Hindi, Hinglish or English" /></label>
         {!note && <div className="ti">{ideas(item, step, me.limit === null).map((t) => <button key={t} className="b" onClick={() => setNote(t)}>{t}</button>)}</div>}
-        <div className="ac"><button className="b p" disabled={busy || note.trim().length < 3} onClick={() => read(!!ai)}>{busy ? 'Reading' : ai === 'Claude' ? 'Ask Claude, about $0.02' : ai ? 'Ask Qwen, free' : 'Show me what you understood'}</button>{ai === 'Claude' && <button className="b" disabled={busy || note.trim().length < 3} onClick={() => read(false)}>Read it without AI, free</button>}<button className="b" disabled={busy} onClick={close}>Cancel</button></div>
+        <div className="ac"><button className="b p" disabled={busy || note.trim().length < 3} onClick={() => read(!!ai)}>{busy ? 'Reading' : ai === 'Claude' ? 'Ask Claude' : ai ? 'Ask Qwen' : 'Show me what you understood'}</button>{ai === 'Claude' && <button className="b" disabled={busy || note.trim().length < 3} onClick={() => read(false)}>Read it without AI</button>}<button className="b" disabled={busy} onClick={close}>Cancel</button></div>
       </> : <>
         <h1>This is what I understood</h1>
         <p className="so">You said: “{plan.note}”</p>

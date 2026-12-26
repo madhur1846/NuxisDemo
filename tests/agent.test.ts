@@ -67,7 +67,7 @@ test('Claude stops at the spending limit', async () => {
   worker.doNext(item('PO-2').id, 'Test', true);
   await until(() => item('PO-2').by === 'practice' && item('PO-2').status === 'needs_you');
   assert.equal(seen.length, calls);
-  assert.match(item('PO-2').steps.map((s) => s.detail).join(), /spending limit/);
+  assert.match(item('PO-2').steps.map((s) => s.detail).join(), /reached its limit/);
   db.setSetting('spend_limit', 100);
   worker.reset();
 });

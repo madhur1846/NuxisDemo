@@ -101,6 +101,6 @@ function LiveButton({ item }: { item: ItemDetail }) {
   const { state, me, run } = useApp();
   const qwen = state.ai.engine === 'qwen';
   if (!qwen && !state.ai.hasKey) return null;
-  return <><button className="b" onClick={() => run(async () => { await post('next', { id: item.id, user: me.id, live: true }); await post('run', { jobs: [item.job], on: true, user: me.id }); })}>Check live with {qwen ? 'Qwen' : 'Claude'}</button><small>{qwen ? 'Free, on this computer.' : 'Uses your API credit, about $0.10.'}</small></>;
+  return <><button className="b" onClick={() => run(async () => { await post('next', { id: item.id, user: me.id, live: true }); await post('run', { jobs: [item.job], on: true, user: me.id }); })}>Check live with {qwen ? 'Qwen' : 'Claude'}</button><small>{qwen ? 'Reads the papers on this computer.' : 'Claude reads the papers again, right now.'}</small></>;
 }
 

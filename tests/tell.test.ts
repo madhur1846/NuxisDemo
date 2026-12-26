@@ -61,7 +61,7 @@ test('later: Planning is asked, the check adds it up again, the CFO says yes, an
 
 test('Claude: the sentence from the screen, with its typing mistake, becomes a plan', async () => {
   const a = await say('we can delay for 4 days but dont incrase the cost', [ways.try_plan({ customer_can_wait_days: 4, max_extra_cost: 0 })], [ways.show({ plan: 1, message: 'Apex Motors gets the emblems 4 working days later. It costs nothing extra.' })]);
-  assert.equal(a.by, 'ai'); assert.equal(a.near, false); assert.equal(a.way!.cost, 0); assert.match(a.says, /4 working days later/); assert.ok(a.paid > 0);
+  assert.equal(a.by, 'ai'); assert.equal(a.near, false); assert.equal(a.way!.cost, 0); assert.match(a.says, /4 working days later/);
   assert.deepEqual(a.understood, ['The customer can wait up to 4 working days.', 'It may cost nothing extra.']); assert.equal(a.tried.length, 1); assert.match(result(1), /goods_late/);
   assert.deepEqual(requests[0].tools.map((t) => t.name), ['try_plan', 'show_plan']); assert.match(requests[0].system, /Eastgate Adhesives/);
   G.decideGuide(tape().id, 'arun', true); settle(); assert.equal(tape().approver, 'meera'); assert.equal(plan().cost, 0);

@@ -44,7 +44,7 @@ export function Talk({ open, close, item, buying, work }: { open: boolean; close
         {log.map((m, i) => <div key={i} className={`tm ${m.who}`}>
           <p>{m.text}</p>
           {!!m.items?.length && <ul>{m.items.map((x) => <li key={x.id}><a href={x.to ?? href(x.id)}>{x.name}</a></li>)}</ul>}
-          {m.known === false && hasKey && !live && <button className="b" onClick={() => ask(log[i - 1].text, true, true)}>Ask Claude, about $0.02</button>}
+          {m.known === false && hasKey && !live && <button className="b" onClick={() => ask(log[i - 1].text, true, true)}>Ask Claude</button>}
           {m.who === 'agent' && m.known !== false && m.by && <small>{{ ai: 'Answered by Claude', qwen: 'Answered by Qwen, for testing', data: 'From the records' }[m.by]}</small>}
         </div>)}
         {busy && <div className="tm agent"><i className="sp1" /></div>}
@@ -54,7 +54,7 @@ export function Talk({ open, close, item, buying, work }: { open: boolean; close
       <form onSubmit={(e) => { e.preventDefault(); void ask(q); }}>
         <textarea ref={box} rows={2} value={q} placeholder="Type your question" aria-label="Your question" onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void ask(q); } }} />
         <div className="ac">
-          <small>{{ saved: 'Answers from the records. Free.', qwen: 'Qwen answers. Free.', claude: 'Claude answers, about $0.02 a question.' }[engine]}</small>
+          <small>{{ saved: 'Answers from the records.', qwen: 'Qwen answers.', claude: 'Claude answers.' }[engine]}</small>
           <button className="b p" disabled={busy || q.trim().length < 2}>Ask</button>
         </div>
       </form>

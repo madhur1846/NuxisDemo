@@ -139,7 +139,7 @@ app.post('/api/ai', (req, res) => {
   const b = body(z.object({ user: z.string(), limit: z.number().min(0).max(100) }), req);
   mayControl(b.user);
   setSetting('spend_limit', b.limit);
-  audit(who(b.user), 'Changed the spending limit', 'AI', `$${b.limit}`);
+  audit(who(b.user), 'Changed the limit for Claude', 'AI', '');
   changed();
   res.json({ ok: true });
 });
@@ -207,7 +207,7 @@ start();
 startDesk();
 app.listen(config.port, '127.0.0.1', () => {
   console.log(`\n  NuxisAI demo is ready:  http://localhost:${config.port}\n`);
-  console.log(`  AI: starts with demo answers, which are free. Qwen ${qwenState() === 'missing' ? 'is not set up' : 'can be chosen'}. Claude ${hasKey() ? `can be chosen (${config.model})` : 'needs ANTHROPIC_API_KEY in the .env file'}.`);
+  console.log(`  AI: starts with demo answers. Qwen ${qwenState() === 'missing' ? 'is not set up' : 'can be chosen'}. Claude ${hasKey() ? `can be chosen (${config.model})` : 'needs ANTHROPIC_API_KEY in the .env file'}.`);
   console.log(`  Data folder: ${config.dataDir}\n  Press Control + C to stop.\n`);
 }).on('error', (e: NodeJS.ErrnoException) => {
   console.error(e.code === 'EADDRINUSE' ? `\n  Port ${config.port} is already in use. The demo may already be open at http://localhost:${config.port}. Close it first, or set PORT=4001 in .env.\n` : e);

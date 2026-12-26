@@ -22,10 +22,10 @@ export function Control() {
       <p className="so ft">A change counts for the next item the agent finishes.</p></section>
       <section className="card"><h2>Limits</h2><Limits rules={state.rules} allowed={allowed} /></section>
       <section className="card"><h2>The AI</h2>
-      <div className="ln"><span><b>Who does the reading</b><small>{{ saved: 'Demo answers, prepared before on the same files. Free. You can still check one item live from its page.', qwen: `Qwen (${ai.qwenModel}) on this computer. Free, for testing. It makes more mistakes than Claude, so check the amounts.`, claude: `Claude (${ai.model}) reads every item that needs it. A full run costs about $1.50.` }[ai.engine]}</small></span><EnginePicker light /></div>
-      {ai.hasKey ? <SpendLimit key={ai.spendLimit} value={ai.spendLimit} allowed={allowed} /> : <p className="nt am">There is no Claude API key yet. Paste it after ANTHROPIC_API_KEY= in the .env file and start the demo again.</p>}
+      <div className="ln"><span><b>Who does the reading</b><small>{{ saved: 'Demo answers, prepared before on the same files. You can still check one item live from its page.', qwen: `Qwen (${ai.qwenModel}) on this computer, for testing. It makes more mistakes than Claude, so check the amounts.`, claude: `Claude (${ai.model}) reads every item that needs it.` }[ai.engine]}</small></span><EnginePicker light /></div>
+      {ai.hasKey ? ai.cost >= ai.spendLimit && <SpendLimit key={ai.spendLimit} value={ai.spendLimit} allowed={allowed} /> : <p className="nt am">There is no Claude API key yet. Paste it after ANTHROPIC_API_KEY= in the .env file and start the demo again.</p>}
       {ai.lastError && <div className="ln"><span><b>Last problem{ai.engine === 'saved' ? '' : `, ${ai.engine === 'qwen' ? 'Qwen' : 'Claude'}`}</b><small>{ai.lastError}</small></span></div>}
-      <dl><div><dt>Calls to Claude</dt><dd>{ai.calls}</dd></div><div><dt>Tokens read and written</dt><dd>{((ai.tokensIn + ai.tokensOut) / 1000).toFixed(0)}k</dd></div><div><dt>Estimated cost</dt><dd>${ai.cost.toFixed(2)}</dd></div></dl></section>
+      <dl><div><dt>Calls to Claude</dt><dd>{ai.calls}</dd></div><div><dt>Tokens read and written</dt><dd>{((ai.tokensIn + ai.tokensOut) / 1000).toFixed(0)}k</dd></div></dl></section>
     </div>
   );
 }
@@ -36,10 +36,11 @@ function Num({ before = '', after = '', value, off, set }: { before?: string; af
   return <span className="num" data-off={off || undefined}>{before}<input inputMode="decimal" disabled={off} value={typing || !value ? value : Number(value).toLocaleString('en-IN', { maximumFractionDigits: 4 })} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} onChange={(e) => { if (/^\d*\.?\d*$/.test(e.target.value)) set(e.target.value); }} />{after}</span>;
 }
 
+/** Only on the page when the limit is reached, because Claude stays off until someone raises it. */
 function SpendLimit({ value, allowed }: { value: number; allowed: boolean }) {
   const { me, run } = useApp();
   const [v, setV] = useState(String(value));
-  return <label className="ln"><span><b>Spending limit</b><small>Claude stops by itself when the estimated cost since the first start reaches this.</small></span><span className="un">{Number(v) !== value && <button className="b" onClick={() => run(() => post('ai', { user: me.id, limit: Number(v) }), 'Spending limit saved')}>Save</button>}<Num before="$" off={!allowed} value={v} set={setV} /></span></label>;
+  return <label className="ln"><span><b>Claude has reached its limit</b><small>It is off now. Set a higher limit to use it again.</small></span><span className="un">{Number(v) !== value && <button className="b" onClick={() => run(() => post('ai', { user: me.id, limit: Number(v) }), 'Limit saved')}>Save</button>}<Num before="$" off={!allowed} value={v} set={setV} /></span></label>;
 }
 
 function Limits({ rules, allowed }: { rules: Rules; allowed: boolean }) {

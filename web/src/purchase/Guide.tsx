@@ -57,7 +57,7 @@ function Choose({ w, go }: { w: Work; go: (x: Picked) => void }) {
   const p = useP(), [c, setC] = useState<Choices>({ wait: 0, cost: null, from: '' }), sellers = [...new Set(p.sources.filter((s) => s.part === w.part && s.approved === 'Yes' && !s.main).map((s) => s.supplier))];
   const row = <T,>(name: string, now: T, list: [T, string][], set: (v: T) => void) => <div className="px-set"><span>{name}</span><div className="px-sw" role="group" aria-label={name}>{list.map(([v, t]) => <button type="button" key={t} aria-pressed={v === now} onClick={() => set(v)}>{t}</button>)}</div></div>;
   const text = [c.wait ? `The customer can wait ${c.wait} days` : '', c.cost === null ? '' : c.cost ? `at most ${inr(c.cost)} extra` : 'no extra cost', c.from === 'nobody' ? 'no new order' : c.from ? `only from ${c.from}` : ''].filter(Boolean).join(', ');
-  return <div className="px-choose"><p>Or set it here. This is free and needs no AI.</p>
+  return <div className="px-choose"><p>Or set it here. This needs no AI.</p>
     {row('The customer can wait', c.wait, [[0, 'No'], [2, '2 days'], [4, '4 days'], [6, '6 days']], (wait) => setC({ ...c, wait }))}
     {row('Extra cost', c.cost, [[null, 'Any'], [5000, `Up to ${inr(5000)}`], [0, 'Nothing extra']], (cost) => setC({ ...c, cost }))}
     {sellers.length > 0 && row('New order from', c.from, [['', 'Any'], ...sellers.map((s) => [s, s.split(' ')[0]] as [string, string]), ['nobody', 'Nobody']], (from) => setC({ ...c, from }))}
@@ -75,7 +75,7 @@ export function GuideBar({ w, spot }: { w: Work; spot: Spot }) {
   if (other) return <div className="px-tell off"><Icon name="talk" size={17} /><p>{other} can tell the agent what to do differently. You are looking as {me.name}.</p></div>;
   const claude = reads(state.ai, w), open = w.kind === 'rescue' && w.status === 'needs_you';
   return <><form className="px-tell" onSubmit={(e) => { e.preventDefault(); if (note.trim().length >= 3) setAsk(note.trim()); }}>
-    <h3>{w.status === 'watching' ? HEAD.goods : HEAD[spot]}<span>{claude ? 'Write it in your own words. Claude reads it, about $0.05.' : state.ai.engine === 'qwen' ? 'Write it in your own words, in Hindi or English.' : open ? 'Write a simple sentence. Without an API key only those are understood.' : 'Write it in your own words, in Hindi or English.'}</span></h3>
+    <h3>{w.status === 'watching' ? HEAD.goods : HEAD[spot]}<span>{claude ? 'Write it in your own words. Claude reads it.' : state.ai.engine === 'qwen' ? 'Write it in your own words, in Hindi or English.' : open ? 'Write a simple sentence. Without an API key only those are understood.' : 'Write it in your own words, in Hindi or English.'}</span></h3>
     <div><input aria-label="Tell the agent" value={note} maxLength={600} onChange={(e) => setNote(e.target.value)} placeholder={claude && open ? 'For example: we can deliver 4 days later, but no extra cost' : `For example: ${ideas(p, w, spot)[0] ?? 'call the supplier again'}`} /><button className="b p" disabled={note.trim().length < 3}>{claude ? 'Ask Claude' : 'Show me'}</button></div>
     {open ? <Choose w={w} go={setSet} /> : <div className="ti">{ideas(p, w, spot).map((t) => <button type="button" key={t} className="b" onClick={() => setNote(t)}>{t}</button>)}</div>}
   </form>{set && <GuideBox w={w} start={set.text} choices={set.choices} close={() => setSet(null)} />}{ask && <GuideBox w={w} start={ask} close={(done) => { setAsk(''); if (done) setNote(''); }} />}</>;
@@ -89,7 +89,7 @@ export function Change({ w, step, title }: { w: Work; step: string; title: strin
 
 function GuideBox({ w, step = '', title = '', start = '', choices, close }: { w: Work; step?: string; title?: string; start?: string; choices?: Choices; close: (done: boolean) => void }) {
   const p = useP(), { me, state, run } = useApp(), [note, setNote] = useState(start), [a, setA] = useState<GuideAnswer | null>(null), [busy, setBusy] = useState(false), [asked, setAsked] = useState(false), unit = w.part ? unitOf(p, w.part) : '';
-  const { engine, hasKey } = state.ai, claude = reads(state.ai, w), offer = claude ? '' : engine === 'qwen' ? 'Let Qwen read it, free' : hasKey ? 'Let Claude read it, about $0.02' : '';
+  const { engine, hasKey } = state.ai, claude = reads(state.ai, w), offer = claude ? '' : engine === 'qwen' ? 'Let Qwen read it' : hasKey ? 'Let Claude read it' : '';
   const read = async (live = claude, set?: Choices) => { setBusy(true); setAsked(true); await run(async () => setA(await post<GuideAnswer>('p/guide', { id: w.id, user: me.id, note, option: step, live: live && !set, ...(set && { choices: set }) }))); setBusy(false); };
   if (start && !asked) { setAsked(true); void read(claude, choices); }
   const say = a?.lines.length ? 'The list is changed.' : a?.then ? `Sent to ${a.then}.` : a?.asks.length ? 'The agent is asking.' : a?.way ? 'Approved. The agent is doing it.' : 'Taken over.';
@@ -106,7 +106,7 @@ function GuideBox({ w, step = '', title = '', start = '', choices, close }: { w:
       {a?.question && <p className="nt am"><b>The agent answers:</b> {a.question}</p>}{off}{tried}
       <label className="fl">In your own words<textarea autoFocus rows={3} maxLength={600} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Hindi, Hinglish or English" /></label>
       {step && !a && <div className="ti">{stepIdeas(p, w, step).map((t) => <button key={t} className="b" onClick={() => setNote(t)}>{t}</button>)}</div>}
-      <div className="ac"><button className="b p" disabled={busy || note.trim().length < 3} onClick={() => read()}>{busy ? 'Calculating' : claude ? 'Ask Claude, about $0.05' : 'Show me what would change'}</button>{a?.question && offer && <button className="b" disabled={busy} onClick={() => read(true)}>{offer}</button>}<button className="b" disabled={busy} onClick={() => close(false)}>Cancel</button></div>
+      <div className="ac"><button className="b p" disabled={busy || note.trim().length < 3} onClick={() => read()}>{busy ? 'Calculating' : claude ? 'Ask Claude' : 'Show me what would change'}</button>{a?.question && offer && <button className="b" disabled={busy} onClick={() => read(true)}>{offer}</button>}<button className="b" disabled={busy} onClick={() => close(false)}>Cancel</button></div>
     </> : <>
       <h1>{a.near ? 'Not possible like this. This is the closest plan' : 'This is what I understood'}</h1>
       <p className="so">You {a.by === 'choice' ? 'chose' : 'wrote'}: “{a.note}”</p>{off}
@@ -124,7 +124,7 @@ function GuideBox({ w, step = '', title = '', start = '', choices, close }: { w:
       {a.asks.map((x) => <div key={x.to} className="mail px-ask"><b>{HOW[x.how]} to {x.person}</b><p>{x.text}</p>{x.english && <p className="so">{x.english}</p>}</div>)}
       {a.effect && <p className="nt">{a.effect}</p>}
       {a.then && <p className="nt am">{a.then}, CFO, has to approve this{a.way && !a.way.covers ? ', because the line would lose some pieces' : a.way?.chosen.some((c) => c.late?.length) ? ', because a customer gets goods late' : ''}.</p>}
-      {tried}{a.paid > 0 && <p className="so">Claude read this for about ${a.paid.toFixed(3)}.</p>}
+      {tried}
       <div className="ac"><button className="b p" disabled={busy} onClick={yes}>{a.lines.length ? 'Change the list' : a.then ? `Send to ${a.then}` : a.asks.length ? (a.asks[0].how === 'phone' ? 'Yes, call now' : 'Yes, ask now') : a.way ? 'Approve the new plan' : 'Yes, take it over'}</button><button className="b" disabled={busy} onClick={back}>Write it differently</button><button className="b" disabled={busy} onClick={() => { void back(); close(false); }}>Keep the old {w.kind === 'orders' ? 'list' : 'plan'}</button>{a.by === 'words' && offer && !a.offline && <button className="b t" disabled={busy} onClick={() => read(true)}>Not right? {offer}</button>}</div>
     </>}
   </Box>;

@@ -4,7 +4,7 @@ import type { Answer, Choices, Delivery, GuideAnswer, Intent, Ledger, NewOrder, 
 import { people } from '../data.ts';
 import { NotAllowed } from '../actions.ts';
 import { inr } from '../rules.ts';
-import { canGoLive, engine, explain, hasKey, liveModel, planWithTools, readWishLive, spentSoFar, type TryIn } from '../agent/live.ts';
+import { canGoLive, engine, explain, hasKey, liveModel, planWithTools, readWishLive, type TryIn } from '../agent/live.ts';
 import { Numbers } from '../agent/tools.ts';
 import { addWork } from './calendar.ts';
 import { ledgers, partOf, place } from './engine.ts';
@@ -283,7 +283,6 @@ export function numbersIn(text: string, d: Desk): string[] {
 }
 export async function guideWork(id: string, user: string, note: string, option: string, live: boolean, choices?: Choices): Promise<GuideAnswer> {
   let w = mayGuide(theDesk(), id, user), by: GuideAnswer['by'] = choices ? 'choice' : 'words', read: Read, said: Told | null = null, offline = '';
-  const before = spentSoFar();
   if (choices) { const intents = fromChoices(theDesk(), w, choices); read = { intents, understood: intents.map((i) => wordsOf(i, unitOf(theDesk(), w.part))).filter(Boolean), missed: [], question: intents.length ? '' : 'Choose first what may be different.' }; }
   else if (live && liveModel() === 'claude' && hasKey() && w.kind !== 'orders') {
     // Claude reads any sentence and tries plans. Every number comes from the same calculation as always.
@@ -305,7 +304,7 @@ export async function guideWork(id: string, user: string, note: string, option: 
     }
   }
   const d = theDesk(), copy = structuredClone(d), cw = workOf(copy, id), old = w.ways[w.pick];
-  const answer: GuideAnswer = { note, question: read.question || (read.intents.length ? '' : UNCLEAR), understood: read.understood, missed: read.missed, by, says: said?.says ?? '', tried: said?.tried ?? [], near: said?.near ?? false, offline, paid: Math.max(0, spentSoFar() - before), way: null, before: null, was: old ? { cost: old.cost, left: old.left, covers: old.covers } : null, solved: false, fresh: [], dropped: [], lines: [], asks: [], effect: '', then: '' };
+  const answer: GuideAnswer = { note, question: read.question || (read.intents.length ? '' : UNCLEAR), understood: read.understood, missed: read.missed, by, says: said?.says ?? '', tried: said?.tried ?? [], near: said?.near ?? false, offline, way: null, before: null, was: old ? { cost: old.cost, left: old.left, covers: old.covers } : null, solved: false, fresh: [], dropped: [], lines: [], asks: [], effect: '', then: '' };
   const t = answer.question ? null : think(copy, cw, read.intents, user);
   if (t) {
     const way: Way | undefined = t.question || t.solved?.ledger.stop === -1 ? undefined : t.solved?.ways[0], key = (c: Way['chosen'][number]) => `${c.id}:${c.qty}`, before = new Set(old?.chosen.map(key)), now = new Set(way?.chosen.map(key));
