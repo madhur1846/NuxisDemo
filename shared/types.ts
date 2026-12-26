@@ -53,7 +53,12 @@ export interface Line {
   does?: string;
   /** What has to be shown to win or close this line. Only saved answers have it. */
   prove?: string;
+  /** The longer explanation on the page of this line. */
+  more?: Detail;
 }
+
+/** What happened, the sum as [what, how it is worked out, result], and what happens if nobody acts. */
+export interface Detail { story: string; sum: [string, string, string][]; risk: string }
 
 export interface Finding {
   headline: string;

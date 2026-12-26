@@ -13,6 +13,9 @@ export function Problem({ item, line, now, setNow, name }: { item: ItemDetail; l
   // The place on the item's own paper is the problem. Everything else is proof.
   const start = own.filter((m) => m.file === item.file || (m === own[0] && !own.some((x) => x.file === item.file))), proof = own.filter((m) => !start.includes(m));
   const order = inOrder(lines), at = order.indexOf(line), step = item.actions.find((a) => a.title === l.does), next = order[at + 1], prev = order[at - 1];
+  const more = l.more, read = item.steps.filter((s, i, a) => s.file && a.findLastIndex((x) => x.file === s.file) === i).flatMap((s) => { const m = own.find((x) => x.file === s.file || s.file.endsWith(`/${x.file}.csv`)); return m ? [{ s, m }] : []; });
+  // A line without a place on a paper still shows the steps that dealt with it.
+  const about = /^(Rate|Payment days)$/.test(l.what) ? /price_lists/ : /^Quantity/.test(l.what) ? /material_plan|goods_receipts/ : l.what === 'Delivery' ? /contracts\// : null, other = read.length ? [] : item.steps.filter((s, i, a) => (about ? about.test(s.file) : s.tool === 'search_papers') && a.findIndex((x) => x.text === s.text) === i);
   const places = (list: Mark[], count = false) => <ul className="see">{list.map((m, n) => <li key={n}><button className={`${m.tone}${m === now ? ' on' : ''}${count ? ' prfn' : ''}`} aria-pressed={m === now} onClick={() => setNow(m)}>{count && <i>{n + 1}</i>}<b>{m.title}</b><small>{name(m.file)}</small><span>{m.why}</span></button></li>)}</ul>;
   return (
     <>
@@ -25,9 +28,13 @@ export function Problem({ item, line, now, setNow, name }: { item: ItemDetail; l
         <div className="am2">{l.amount > 0 && <b>{inr(l.amount)}</b>}<span className={`pl1 t-${tone}`}>{l.result}</span></div>
       </div>
       <div className="pb">
+        {more && <section><h2>{tone === 'ok' ? 'What was checked' : 'What happened'}</h2><p className="sty">{more.story}</p></section>}
         {start.length > 0 && <section><h2>{tone === 'wrong' ? 'What is wrong' : 'On the paper'}</h2>{places(start)}</section>}
+        {!!more?.sum.length && <section><h2>The sum, step by step</h2><table className="lsum"><tbody>{more.sum.map(([what, how, is]) => <tr key={what}><td>{what}{how !== is && <small>{how}</small>}</td><td className="n">{is}</td></tr>)}</tbody></table></section>}
         {l.prove && <section><h2>{{ wrong: 'What we have to prove', ask: 'What is still open', ok: 'Why this is fine' }[tone]}</h2><p className="pv">{l.prove}</p></section>}
         {proof.length > 0 && <section><h2>{tone === 'ask' ? 'What the papers show' : `The proof, ${proof.length} ${proof.length === 1 ? 'place' : 'places'}`}</h2>{places(proof, true)}</section>}
+        {read.length + other.length > 0 && <section><h2>How the agent checked it</h2><ol className="how">{read.map(({ s, m }) => <li key={s.id}><button onClick={() => setNow(m)}><span>{s.text}</span><b>{s.detail}</b><small>{name(m.file)}</small></button></li>)}{other.map((s) => <li key={s.id}><div><span>{s.text}</span><b>{s.detail}</b></div></li>)}</ol></section>}
+        {more && <section><h2>{tone === 'ok' ? 'What this means' : 'If nobody acts'}</h2><p className="sty">{more.risk}</p></section>}
         <section><h2>What the agent wants to do about this</h2>
           {step ? step.status === 'proposed' ? <Step key={step.id} item={item} action={step} line={line} /> : <DoneList actions={[step]} />
             : <p className="so">{tone === 'ok' ? 'Nothing. This is in order.' : <>There is no separate step for this line. <a href={href(item.id)}>See the steps for all of {title(item)}</a></>}</p>}

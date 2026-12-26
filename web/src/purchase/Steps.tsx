@@ -8,6 +8,7 @@ import { Checked, Days } from './Story.tsx';
 import { Mail } from './CasePage.tsx';
 import { OrderSheet } from './Records.tsx';
 import { lineOf } from './Live.tsx';
+import { Because } from './Because.tsx';
 
 /** The answer of the first supplier, the one the case began with. */
 export const replyOf = (p: PState, w: Work): Msg | undefined => { const from = w.supplier || p.deliveries.find((d) => d.po === w.po)?.supplier || w.asks.find((a) => a.what === 'supply')?.to; return p.messages.filter((m) => m.work === w.id && m.side === 'them' && m.with === from && m.how !== 'inside' && !/^Dear team,\s+We accept /.test(m.text)).at(-1); };
@@ -53,7 +54,8 @@ export function Ordered({ w }: { w: Work }) {
 }
 
 /* ---------- one single step ---------- */
-export function StepView({ w, s }: { w: Work; s: WStep }) {
+export const StepView = ({ w, s }: { w: Work; s: WStep }) => <><Shown w={w} s={s} /><Because w={w} s={s} /></>;
+function Shown({ w, s }: { w: Work; s: WStep }) {
   const p = useP(), t = s.text, po = t.match(/\b(?:PO|RET)-\d+/)?.[0] ?? '', own = p.messages.filter((m) => m.work === w.id), at = own.filter((m) => m.day === s.day && m.at === s.at);
   const reply = / answered$/.test(t) ? at.find((m) => m.side === 'them' && t.includes(m.person)) : / accepted PO/.test(t) ? own.find((m) => m.side === 'them' && m.text.includes(`We accept ${po}`)) : undefined;
   const asks = /^(Email|WhatsApp) to |^Called |^No reply yet/.test(t) ? at.find((m) => m.side === 'us' && t.includes(m.person)) : undefined, m = reply ?? asks, call = m?.how === 'phone' ? own.filter((x) => x.with === m.with && x.how === 'phone') : [];

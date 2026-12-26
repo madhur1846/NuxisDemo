@@ -2,7 +2,7 @@
 // Right: what the AI Purchase Executive gives to its agents, one after the other. Left: what that agent does at this moment.
 // Everything on the screen comes from the real work of the server. Only the pace is slowed down, so that people can follow.
 import { useEffect, useRef, useState } from 'react';
-import type { Msg, PState, Way as Way_, Work } from '../../../shared/purchase.ts';
+import type { WStep, Msg, PState, Way as Way_, Work } from '../../../shared/purchase.ts';
 import { ACTS, actOf, type Act } from '../../../shared/live.ts';
 import { inr, post, useApp } from '../api.ts';
 import { Icon } from '../ui.tsx';
@@ -12,6 +12,7 @@ import { GuideBar, LateGoods, laterText } from './Guide.tsx';
 import { Checked, Days, Talks } from './Story.tsx';
 import { Tight } from './CasePage.tsx';
 import { Simulated } from './Home.tsx';
+import { Because } from './Because.tsx';
 import { Chain, Email, Ordered, StepRows, StepView, Way, replyOf } from './Steps.tsx';
 import { member } from './Team.tsx';
 
@@ -90,11 +91,13 @@ export function Live({ asking, show }: { /** Ask AI is open. */ asking: boolean;
   };
   const text = told(p, w), boss = state.people.find((x) => x.id === w.approver), step = look?.step !== undefined ? w.steps[look.step] : undefined, role = before && trouble ? p.hit!.agent : step && step.who !== 'Person' ? step.who : shown === 'send' && moved ? 'Shortage agent' : WHO[shown], m = member(role);
   const you = act === 'decide' && open && !look;
+  // A click on a part also tells why it was done and what comes next.
+  const about: WStep | undefined = shown === 'decide' ? undefined : shown === 'orders' ? { who: 'Shortage agent', text: 'Looked at the customer orders', detail: '', day: p.day, at: '' } : w.steps.filter((s, k) => actOf(s, w.steps.slice(0, k)) === shown).at(-1);
   return <div className={`lx${on ? ' on' : ''}`}>
     <header><h1>Live agent</h1><Simulated /><span className="so">{dayName(p.day)}, {d1(p.day)}</span><div className="ac">{done && !waits && <span className="gn"><Icon name="check" size={16} />Finished</span>}{you ? <span className="so">Waits for you</span> : on ? (<button className="b" onClick={() => set({ on: false })}>Pause</button>) : <button className="b p" onClick={start}>{trouble ? 'Start the agent' : waits ? 'Go on' : done ? 'Start from the beginning' : at > 0 || place.on ? 'Go on' : 'Start the agent'}</button>}</div></header>
     <div className="lx-l" ref={left}>
       <div className="lx-who"><i className={role === 'You' ? 'you' : ''}><Icon name={m?.icon ?? 'people'} size={18} /></i><div><b>{role === 'You' ? boss?.name ?? 'You' : role}</b><small>{before && trouble ? 'Has not started yet' : step ? 'What it did exactly' : text[shown].job}</small></div>{look && on ? <button className="b" onClick={() => setLook(null)}>Back to live</button> : !step && on && !you && <i className="sp1" />}</div>
-      <div className={`lx-s${still ? ' still' : ''}${before ? ' pre' : ''}`} key={`${shown}-${look?.step ?? ''}`}>{before && trouble ? <div className="lx-new"><span className="s needs">New problem</span><p className="px-big">{p.hit!.title}</p><p>{p.hit!.text}</p><p className="so">Press “Start the agent” to see what the agents do about it.</p></div> : step ? <StepView w={w} s={step} /> : <Scene act={shown} w={w} talks={still && has('ways') ? talks : talks.slice(0, place.said)} all={talks} />}</div>
+      <div className={`lx-s${still ? ' still' : ''}${before ? ' pre' : ''}`} key={`${shown}-${look?.step ?? ''}`}>{before && trouble ? <div className="lx-new"><span className="s needs">New problem</span><p className="px-big">{p.hit!.title}</p><p>{p.hit!.text}</p><p className="so">Press “Start the agent” to see what the agents do about it.</p></div> : step ? <StepView w={w} s={step} /> : <Scene act={shown} w={w} talks={still && has('ways') ? talks : talks.slice(0, place.said)} all={talks} />}{look && !step && about && !(before && trouble) && <Because w={w} s={about} />}</div>
       {step && <button className="lk lx-b" onClick={() => setLook({ act: look!.act })}>Back</button>}
     </div>
     <aside className="lx-r"><h2>AI Purchase Executive</h2><p className="so">It gives the work to its agents, one after the other.</p>

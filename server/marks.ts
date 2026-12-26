@@ -7,6 +7,7 @@ import { rules } from './permissions.ts';
 import { MARKS } from './practice/marks.ts';
 import { CASES } from './practice/cases.ts';
 import { LINKS } from './practice/links.ts';
+import { detailOf } from './practice/details.ts';
 import { toneOf } from '../shared/lines.ts';
 import { boxOf, cellsOf, spanOf, type Word } from '../shared/marks.ts';
 import type { Finding, ItemDetail, Line, Mark, Row } from '../shared/types.ts';
@@ -103,7 +104,7 @@ export function shown(item: ItemDetail): Finding | null {
     const main = item.actions.filter((a) => a.kind !== 'ims_list');
     const names = (a: { title: string; body: string }) => numbers(l.what).some((n) => numbers(`${a.title} ${a.body}`).includes(n));
     const does = link ? CASES[key]?.finish.actions[link[1] ?? -1]?.title : toneOf(l.result) === 'ok' ? undefined : (main.length === 1 ? main[0] : main.find((a) => l.amount > 0 && a.amount === l.amount && names(a)) ?? main.find((a) => l.amount > 0 && a.amount === l.amount) ?? main.find(names))?.title;
-    return { ...l, at: [...new Set(at)], does: item.actions.some((a) => a.title === does) ? does : undefined, prove: link?.[2] };
+    return { ...l, at: [...new Set(at)], does: item.actions.some((a) => a.title === does) ? does : undefined, prove: link?.[2], more: detailOf(item, key, l) };
   });
   return { ...item.finding, lines, marks: [...marks, ...quiet] };
 }

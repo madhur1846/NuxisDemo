@@ -123,3 +123,5 @@ Drag a file from `data/try-these` into the Documents page, copy it into `data/in
 ## Marks on the papers
 
 Red shows where the mistake is, gold shows the proof. The places on the sample pictures come from `server/words.json`, which was read once with OCR. On a picture that is not in that file, the agent's remark stands above the paper instead of on it.
+
+**The page of one line** tells the whole case: what happened, the sum step by step, the proof, how the agent checked it, and what happens if nobody acts. The texts of the saved cases are in `server/practice/details.ts`, and a test works out every sum again. When Claude reads an item live, the page has no longer text for the lines Claude found wrong; the proof and the steps of the agent are still there. In the AI Purchase Executive a click on a part or a step also shows why it was done, the numbers and what comes next (`web/src/purchase/Because.tsx`).
