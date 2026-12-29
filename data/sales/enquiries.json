@@ -1,0 +1,11 @@
+[
+ { "id": "E-201", "customer": "Harbour Trolleys", "subject": "PU castors for factory trolleys", "at": "10:12",
+   "text": "Dear Sir,\n\nWe require 100 heavy duty PU castors for our factory trolleys. Each trolley carries approx 300 kg.\n\nPlease send your best price and delivery time.\n\nRegards,\nRitu Malhotra\nPurchase, Harbour Trolleys",
+   "reply": "Dear Neha,\n\nEmpty trolley weight is 60 kg. There are 4 castors on each trolley.\nWheel diameter 100 mm, swivel type, plate fitting, no brake.\nThe trolleys are pushed by hand on a smooth concrete floor at normal room temperature.\nPlease deliver to Gurugram.\n\nRegards,\nRitu Malhotra" },
+ { "id": "E-202", "customer": "Pinecrest Foods", "subject": "60 nylon castors with brake", "at": "09:35", "start": true,
+   "text": "Hello,\n\nPlease quote for 60 nylon castors, 100 mm, swivel, plate fitting, with brake.\nLoad on the trolley is 400 kg, empty trolley 80 kg, 4 castors per trolley.\nThey are pushed by hand on a smooth floor at normal temperature.\nDeliver to our plant in Noida.\n\nSanjay Bhatia\nPinecrest Foods",
+   "reply": "" },
+ { "id": "E-203", "customer": "Crestline Forge", "subject": "Castors for trolleys near the furnace", "at": "09:05", "start": true,
+   "text": "Dear Sir,\n\nWe need 24 PU castors, 150 mm, swivel, plate fitting, no brake.\nEach trolley carries 700 kg, the empty trolley weighs 120 kg, and there are 4 castors per trolley.\nThe trolley is pushed by hand on a smooth floor near our furnace, at about 140 °C.\nDelivery to Pune.\n\nManoj Pawar\nCrestline Forge",
+   "reply": "" }
+]

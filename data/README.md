@@ -12,6 +12,7 @@ This is everything the agent reads. It stands in for the real systems. All data 
 | customer-files/ | Files from the customer's supplier portal |
 | statements/ | Papers behind supplier statements |
 | bank/, gst/ | Bank file, GSTR-2B and the GST IMS list |
+| sales/ | Everything for the AI Sales Executive: price list, customers, freight, enquiries, open and old quotations |
 | try-these/ | Sample bills. Copy one into inbox/bills while the agent is running and it picks the bill up by itself |
 
 The agent reads the files again every time it looks, so a change here shows up at its next check.

@@ -1,0 +1,16 @@
+code,material,diameter_mm,type,fitting,brake,load_kg,max_temp_c,rate,gst_pct,hsn,stock,make_days
+NC-75-PU-S,PU,75,swivel,plate,no,100,60,520,18,8302,610,8
+NC-75-PU-SB,PU,75,swivel,plate,yes,100,60,610,18,8302,240,8
+NC-100-PU-S,PU,100,swivel,plate,no,200,60,850,18,8302,60,9
+NC-100-PU-SB,PU,100,swivel,plate,yes,200,60,960,18,8302,120,9
+NC-100-PU-F,PU,100,fixed,plate,no,200,60,690,18,8302,280,9
+NC-125-PU-S,PU,125,swivel,plate,no,280,60,1120,18,8302,90,9
+NC-125-PU-SB,PU,125,swivel,plate,yes,280,60,1260,18,8302,75,9
+NC-150-PU-S,PU,150,swivel,plate,no,400,60,1680,18,8302,64,10
+NC-150-PU-F,PU,150,fixed,plate,no,400,60,1390,18,8302,58,10
+NC-100-NY-S,Nylon,100,swivel,plate,no,250,80,640,18,8302,500,7
+NC-100-NY-SB,Nylon,100,swivel,plate,yes,250,80,740,18,8302,310,7
+NC-125-NY-S,Nylon,125,swivel,plate,no,320,80,830,18,8302,260,7
+NC-75-RB-S,Rubber,75,swivel,plate,no,70,60,390,18,8302,420,7
+NC-100-RB-S,Rubber,100,swivel,plate,no,110,60,480,18,8302,380,7
+NC-150-CI-S,Cast iron,150,swivel,plate,no,500,250,2150,18,8302,30,14

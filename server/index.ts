@@ -17,6 +17,8 @@ import { qwenState, startQwen, stopQwen } from './agent/local.ts';
 import { decidePlan, guide } from './guide.ts';
 import { JOB_NAMES, answerFromData } from './talk.ts';
 import { purchase } from './purchase/api.ts';
+import { sales } from './sales/api.ts';
+import { resetSales, theSales } from './sales/desk.ts';
 import { resetDesk, startDesk } from './purchase/desk.ts';
 import type { AppState } from '../shared/types.ts';
 
@@ -188,7 +190,8 @@ app.get('/api/audit', (_req, res) => { res.json({ rows: listAudit().filter((r) =
 app.get('/api/actions', (_req, res) => { res.json(allActions()); });
 app.get('/api/records', (req, res) => { res.json(findRecords('vendors', String(req.query.q ?? ''))); });
 app.use('/api/p', purchase);
-app.post('/api/reset', (_req, res) => { reset(); resetDesk(); res.json({ ok: true }); });
+app.use('/api/s', sales);
+app.post('/api/reset', (_req, res) => { reset(); resetDesk(); resetSales(); res.json({ ok: true }); });
 
 app.use('/api', (_req, res) => { res.status(404).json({ error: 'Not found.' }); });
 const dist = path.join(ROOT, 'web', 'dist');
@@ -205,6 +208,7 @@ app.use((e: unknown, _req: Request, res: Response, _next: NextFunction) => {
 
 start();
 startDesk();
+theSales();
 app.listen(config.port, '127.0.0.1', () => {
   console.log(`\n  NuxisAI demo is ready:  http://localhost:${config.port}\n`);
   console.log(`  AI: starts with demo answers. Qwen ${qwenState() === 'missing' ? 'is not set up' : 'can be chosen'}. Claude ${hasKey() ? `can be chosen (${config.model})` : 'needs ANTHROPIC_API_KEY in the .env file'}.`);

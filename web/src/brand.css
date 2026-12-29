@@ -75,7 +75,7 @@ dialog{border-radius:16px}dialog::backdrop{background:#111112b3}#toast{border-ra
 .dt .bad{display:inline-block;width:7px;height:7px;border-radius:4px;background:#d5342a;margin-left:7px;vertical-align:2px}
 @media(prefers-reduced-motion:reduce){.picb .mk{animation:none}}
 /* the same drop-down on a white page */
-.ags.pale .agb{background:#fff;color:var(--ink);border-color:#b9babd;border-radius:9px;width:300px;font-weight:500}.ags.pale .agb span{overflow:hidden;text-overflow:ellipsis}.ags.pale .agb svg{color:var(--soft)}.ags.pale .agb:hover,.ags.pale .agb[aria-expanded=true]{background:var(--side)}.ags.pale .agb:focus-visible{outline-color:#b98f35;border-radius:9px}.ags.pale .agm{width:300px;top:46px}.agm{max-height:min(420px,70vh);overflow:auto}
+.ags.pale .agb{background:#fff;color:var(--ink);border-color:#b9babd;border-radius:9px;width:300px;font-weight:500}.ags.pale .agb span{overflow:hidden;text-overflow:ellipsis}.ags.pale .agb svg{color:var(--soft)}.ags.pale .agb:hover,.ags.pale .agb[aria-expanded=true]{background:var(--side)}.ags.pale .agb:focus-visible{outline-color:#b98f35;border-radius:9px}.ags.pale .agm{width:300px;top:46px}.agm{max-height:min(560px,78vh);overflow:auto}
 .flt.top1{align-items:center;gap:12px;margin:18px 0 6px}.flt.top1 input{height:40px;max-width:260px;margin:0}
 .t.firms td .fr{margin-left:15px}
 .log{table-layout:fixed;min-width:940px}.log td{vertical-align:top;overflow-wrap:anywhere;line-height:1.45}.log td.hash{line-height:21px}

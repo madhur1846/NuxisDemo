@@ -1,0 +1,14 @@
+{
+ "name": "Northstar Castors",
+ "note": "Sample company. Every customer, product, price and person is made up.",
+ "state": "Uttar Pradesh",
+ "people": [
+  { "id": "neha", "name": "Neha Kapoor", "role": "Sales executive", "max_discount": 5 },
+  { "id": "vikram", "name": "Vikram Rao", "role": "Sales manager", "max_discount": 15 },
+  { "id": "anil", "name": "Anil Sharma", "role": "Application engineer", "max_discount": 0 }
+ ],
+ "valid_days": 15,
+ "payment": "30 days from the bill date",
+ "dispatch_days": 2,
+ "follow_up_days": [2, 5, 10]
+}

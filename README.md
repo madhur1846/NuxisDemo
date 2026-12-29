@@ -47,6 +47,19 @@ The page of an agent shows only what it did. A click on a line shows that step.
 
 **Simulated:** suppliers, colleagues, WhatsApp, phone calls, email and the ERP. Nothing leaves this computer. Orders are written to `outbox/purchase/`.
 
+## AI employee: AI Sales Executive
+
+Choose **AI Sales Executive** in the drop-down at the top. It turns an enquiry into a checked quotation and follows it up. The company (Northstar Castors), its customers, prices, emails and dates are samples. No email leaves this computer.
+
+1. **Live agent**: press **Start the agent**. It reads an enquiry for 100 castors, finds 10 missing details and writes the questions. After your yes you play the customer: send the normal answer, or change it ("A vehicle pulls it", "It is 120 °C there", "They forget the weight").
+2. It works out the load on one castor, shows why each castor fits or not, and makes the quotation with discount, freight and GST. For an unsafe use it makes no quotation and asks the engineer.
+3. Change the quotation in the fields or with **Tell the agent** ("8% discount and free freight"). Above 5% discount the sales manager decides.
+4. After the quotation is sent, three reminders are planned. Go to the next reminder day, or answer as the customer: too late, price high, an order with another rate, later.
+
+**New enquiry** on the work list takes your own text. **Follow-ups** shows the next step of every open quotation. **Old quotations** finds the ones worth a message. In Demo mode emails are read with fixed rules. With Claude or Qwen chosen, the AI reads them, and a detail counts only when its words are really in the email. Prices, sums and GST are always worked out by the program.
+
+The sample data is in `data/sales`. Change it there and press **Reset the demo**.
+
 ## Start
 
 1. Double-click `start.command`. The first start installs what is needed and takes about a minute. If the Mac blocks it, right-click the file and choose Open.
