@@ -24,7 +24,7 @@ export interface Quote { no: string; code: string; qty: number; disc: number; fr
 export interface Totals { gross: number; less: number; net: number; tax: number; gst: number; total: number; inter: boolean }
 export interface SStep { who: string; text: string; detail: string; day: string; at: string }
 export type Kind = 'late' | 'price' | 'order' | 'postponed' | 'lost' | 'stop' | 'other';
-export interface Heard { kind: Kind; text: string; means: string; next: string; draft: string; rows: { what: string; ours: string; theirs: string; ok: boolean }[] }
+export interface Heard { kind: Kind; text: string; means: string; next: string; draft: string; rows: { what: string; ours: string; theirs: string; ok: boolean }[]; /** What a different order costs, in money. */ warn?: string }
 export type Phase = 'new' | 'ask' | 'wait' | 'engineer' | 'quote' | 'sent' | 'heard' | 'later' | 'call' | 'won' | 'closed';
 export interface SCase {
   id: string; customer: string; person: string; subject: string; mail: string; at: string; day: string; own: boolean;

@@ -47,7 +47,7 @@ test('reminders stop when the customer answers, and three without an answer ask 
 });
 test('what the customer may answer', async () => {
   const hear = async (t: string) => { K.resetSales(); await toQuote(); K.approveQuote('E-201', 'neha'); K.hearCase('E-201', t); return c(); };
-  let x = await hear('Please go ahead. Our purchase order: 100 nos at ₹790 each.'); assert.deepEqual(x.heard!.rows.map((r) => r.ok), [true, false]); assert.match(x.heard!.draft, /₹807.5/); K.answerCase('E-201', 'neha', x.heard!.draft, false); assert.notEqual(c().phase, 'won');
+  let x = await hear('Please go ahead. Our purchase order: 100 nos at ₹790 each.'); assert.deepEqual(x.heard!.rows.map((r) => r.ok), [true, false, false]); assert.match(x.heard!.draft, /₹807.5/); assert.match(x.heard!.warn!, /₹1,750.*7\.06%.*5%.*Vikram Rao/); K.answerCase('E-201', 'neha', x.heard!.draft, false); assert.notEqual(c().phase, 'won');
   K.hearCase('E-201', 'Purchase order: 100 nos at ₹807.50 each.'); K.answerCase('E-201', 'neha', c().heard!.draft, false); assert.equal(c().phase, 'won');
   x = await hear('Your price is high.'); assert.throws(() => K.answerCase('E-201', 'neha', 'x', false), /Vikram/); K.answerCase('E-201', 'vikram', '', true); assert.equal(c().phase, 'quote'); assert.equal(c().quote!.no, 'Q-1201-R1');
   x = await hear('The project is postponed by 2 months.'); assert.equal(x.heard!.kind, 'postponed'); K.answerCase('E-201', 'neha', x.heard!.draft, false); assert.equal(c().phase, 'later');
@@ -63,6 +63,6 @@ test('the story the Live agent plays by itself: late, an order with a wrong rate
   await K.startCase('E-201'); K.sendQuestions('E-201', c().approver, c().draft); await K.replyCase('E-201', c().ready); K.approveQuote('E-201', 'neha');
   K.nextReminder('E-201'); K.nextReminder('E-201'); assert.equal(c().plan.filter((x) => x.sent).length, 2);
   K.hearCase('E-201', 'Sir, quotation mil gaya, thank you. But the delivery is too late for us. We need them this week.'); assert.equal(c().heard!.kind, 'late'); K.answerCase('E-201', c().approver, c().heard!.draft, false); assert.equal(c().phase, 'sent');
-  K.hearCase('E-201', 'Okay, two deliveries are fine. Please go ahead. Our purchase order: 100 nos at ₹790.00 each.'); assert.deepEqual(c().heard!.rows.map((r) => r.ok), [true, false]); K.answerCase('E-201', c().approver, c().heard!.draft, false); assert.equal(c().phase, 'sent');
-  K.hearCase('E-201', 'Sorry, our mistake. Corrected purchase order: 100 nos at ₹807.50 each.'); K.answerCase('E-201', c().approver, c().heard!.draft, false); assert.equal(c().phase, 'won'); assert.ok(checkAudit().ok);
+  K.hearCase('E-201', 'Okay, two deliveries are fine. Please go ahead. Our purchase order: 100 nos at ₹790.00 each.'); assert.deepEqual(c().heard!.rows.map((r) => r.ok), [true, false, false]); K.answerCase('E-201', c().approver, c().heard!.draft, false); assert.equal(c().phase, 'sent');
+  K.hearCase('E-201', 'Sorry, our mistake. Corrected purchase order: 100 nos at ₹807.50 each.'); assert.equal(c().heard!.means, 'The order matches our quotation'); assert.equal(c().heard!.warn, undefined); K.answerCase('E-201', c().approver, c().heard!.draft, false); assert.equal(c().phase, 'won'); assert.ok(c().steps.some((x) => x.text === 'Accepted the order against Q-1201')); assert.ok(checkAudit().ok);
 });
