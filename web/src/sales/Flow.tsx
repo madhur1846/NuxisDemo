@@ -40,9 +40,11 @@ export function Flow({ c, live }: { c: SCase; live: boolean }) {
       </div>
     </div>
     <aside className="lx-r"><h2>AI Sales Executive</h2><p className="so">{c.customer}, {c.id}</p>
-      <ol className="flow">{list.map((a, n) => { const at = acts.indexOf(a), seen = !fresh && at >= 0 && at <= i, now = seen && a === p!.at, wait = now && (open && !(a === 'follow' && ['won', 'closed', 'later'].includes(c.phase))), f = found[a];
+      <ol className="flow">{list.map((a, n) => { const at = acts.indexOf(a), seen = !fresh && at >= 0 && at <= i, now = seen && a === p!.at, wait = now && (open && !(a === 'follow' && (['won', 'closed', 'later', 'stock'].includes(c.phase) || (c.phase === 'heard' && c.heard?.kind === 'order')))), f = found[a];
         return <li key={a} className={`${!seen ? 'later' : wait || (now && on && next) ? 'cur' : f.bad ? 'bad' : 'ok'}${shown === a && seen ? ' sel' : ''}`}><i className="nd">{!seen ? n + 1 : wait ? (c.approver ? '?' : <Icon name="dot" />) : now && on && next ? <i className="sp1" /> : f.bad ? '!' : <Icon name="check" size={14} />}</i>
-          <div className="bd"><button className="hdg" disabled={!seen} onClick={() => setLook(a)}><b>{JOB[a]}</b><span>{WHO[a]}</span></button>{seen && f.text && <p className="fnd">{f.text}</p>}</div></li>; })}</ol>
+          <div className="bd"><button className="hdg" disabled={!seen} onClick={() => setLook(a)}><b>{JOB[a]}</b><span>{WHO[a]}</span></button>{seen && f.text && <p className="fnd">{f.text}</p>}</div></li>; })}
+        {c.quote && !(c.engineer && !c.engineer.code) && afterOrder(c).map((x, n) => <li key={x.job} className={`${x.st === 'later' || fresh ? 'later' : x.st}${shown === 'follow' && x.st !== 'later' && !fresh ? ' sel' : ''}`}><i className="nd">{x.st === 'later' || fresh ? list.length + n + 1 : x.st === 'cur' ? '?' : x.st === 'bad' ? '!' : <Icon name="check" size={14} />}</i>
+          <div className="bd"><button className="hdg" disabled={x.st === 'later' || fresh} onClick={() => setLook('follow')}><b>{x.job}</b><span>Follow-up agent</span></button>{x.st !== 'later' && !fresh && x.text && <p className="fnd">{x.text}</p>}</div></li>)}</ol>
     </aside>
   </div>;
 }
@@ -54,7 +56,17 @@ function told(c: SCase, s: ReturnType<typeof useS>): Record<SAct, { text: string
   const gone = c.first ? missing(c.first).length : 0, r = c.plan.find((x) => !x.sent);
   return { mail: { text: c.first ? `${plural(FIELDS.length - gone, 'detail')} found` : '' }, miss: { text: gone ? `${plural(gone, 'detail')} missing` : 'Nothing is missing', bad: gone > 0 }, ask: { text: c.phase === 'ask' ? 'Read the questions and approve them' : 'Sent' }, reply: { text: c.phase === 'wait' ? 'Waits for the customer' : 'Now everything is there' },
     match: { text: c.risks.length ? `${c.need} kg on one castor. No quotation yet` : c.quote ? `${c.quote.code} fits, ${c.need} kg on one castor` : '', bad: c.risks.length > 0 }, engineer: { text: c.engineer ? (c.engineer.code ? `${c.engineer.by} allowed ${c.engineer.code}` : 'We cannot supply it') : 'Anil Sharma has to look at it', bad: !!c.engineer && !c.engineer.code },
-    quote: { text: c.quote ? `${inr(sumsOf(s, c).t.total)}${c.approved && c.sentOn ? `, approved by ${c.approved}` : ''}` : '' }, follow: { text: c.phase === 'won' ? 'Order won' : c.phase === 'later' ? `Asks again on ${d1(c.remind)}` : c.phase === 'closed' ? 'Closed' : c.heard && c.phase === 'heard' ? c.heard.means : c.phase === 'stock' && c.stock ? `${c.stock.short} short, message to production waits` : r ? `Next reminder on ${d1(r.day)}` : 'Call the customer' } };
+    quote: { text: c.quote ? `${inr(sumsOf(s, c).t.total)}${c.approved && c.sentOn ? `, approved by ${c.approved}` : ''}` : '' }, follow: { text: c.phase === 'won' ? 'Order won' : c.phase === 'later' ? `Asks again on ${d1(c.remind)}` : c.phase === 'closed' ? 'Closed' : c.heard && c.phase === 'heard' ? c.heard.means : c.phase === 'stock' ? 'Order received' : r ? `Next reminder on ${d1(r.day)}` : 'Call the customer' } };
+}
+
+/** The part after an order, as three steps of its own: check the order, check the stock, tell production. */
+function afterOrder(c: SCase): { job: string; st: 'later' | 'cur' | 'ok' | 'bad'; text: string }[] {
+  const has = (t: string) => c.steps.some((x) => x.text.startsWith(t)), ordered = has('Read the answer: they order') || has('Read the answer: the order matches'), accepted = has('Accepted the order'), checked = has('Checked the stock'), k = c.stock, h = c.heard;
+  const bad = h?.kind === 'order' ? h.rows.filter((r) => !r.ok).map((r) => r.what[0].toLowerCase() + r.what.slice(1)) : [];
+  const order = !ordered ? { st: 'later' as const, text: '' } : accepted ? { st: 'ok' as const, text: 'Matches the quotation. Accepted' } : c.phase === 'heard' && h?.kind === 'order' ? { st: bad.length ? 'bad' as const : 'cur' as const, text: bad.length ? `Different: ${bad.join(', ')}` : 'Matches the quotation. Waits for a yes' } : { st: 'bad' as const, text: 'Different. Sent back to the customer' };
+  const stock = !checked ? { st: 'later' as const, text: '' } : k ? { st: 'bad' as const, text: `${k.have} of ${c.quote!.qty} in the store, ${k.short} short` } : { st: 'ok' as const, text: 'All are in the store' };
+  const tell = !checked ? { st: 'later' as const, text: '' } : !k ? { st: 'ok' as const, text: 'Nothing is short' } : c.phase === 'stock' ? { st: 'cur' as const, text: `Message to ${k.to.split(',')[0]} waits for your yes` } : { st: 'ok' as const, text: `Sent to ${k.to}` };
+  return [{ job: 'Check the order against the quotation', ...order }, { job: 'Check the stock', ...stock }, { job: 'Tell production what is short', ...tell }];
 }
 
 /* ---------- the emails ---------- */
@@ -143,7 +155,7 @@ function Follow({ c, act, auto, typing }: { c: SCase; act: Act_; auto: boolean; 
     <Chat c={c} typing={typing} />
     {c.phase === 'sent' && <ol className="sx-days sx-gap">{c.plan.map((x, i) => <li key={x.day + i} className={x.sent ? 'ok' : ''}><small>{dayName(x.day)}, {d1(x.day)}</small><b>{x.sent ? 'Sent' : `Reminder ${i + 1}, ${i ? 'WhatsApp' : 'email'}`}</b><p>{x.text}</p></li>)}</ol>}
     {h && c.phase === 'heard' && <Heard key={h.text} c={c} act={act} auto={auto} />}
-    {c.phase === 'stock' && c.stock && <StockCheck c={c} act={act} />}
+    {(c.phase === 'stock' || c.phase === 'won') && c.stock && <StockCheck c={c} act={act} />}
     {c.phase === 'call' && <Turn c={c}><button className="b" onClick={() => act('close', {}, 'follow')}>Called, no need any more</button></Turn>}
     {wait && !auto && <div className="sx-demo"><h2>Demo: what happens next?</h2>{c.phase === 'sent' && <p className="sx-nx"><button className="b" onClick={() => act('next', {}, 'follow', `Reminder ${sent + 1} is sent.`)}>No answer, go to {d1(c.plan.find((x) => !x.sent)!.day)}</button><span className="so">or the customer answers:</span></p>}
       <div className="sx-chips">{says.map(([name, t]) => <button key={name} className="b" aria-pressed={text === t} onClick={() => set(t)}>{name}</button>)}</div><textarea className="sx-t" rows={2} aria-label="Answer of the customer" placeholder="Choose an answer above, or write your own" value={text} onChange={(e) => set(e.target.value)} /><div className="ac"><button className="b p" disabled={text.trim().length < 2} onClick={() => act('hear', { text }, 'follow')}>Send as the customer</button></div></div>}</>;
@@ -160,15 +172,15 @@ function Heard({ c, act, auto }: { c: SCase; act: Act_; auto: boolean }) {
 
 /** After the order: the store is checked, and what is short goes to production after a yes. */
 function StockCheck({ c, act }: { c: SCase; act: Act_ }) {
-  const k = c.stock!, q = c.quote!, [text, set] = useState(k.draft);
+  const k = c.stock!, q = c.quote!, [text, set] = useState(k.draft), open = c.phase === 'stock', sent = c.steps.find((x) => x.text.endsWith('message to production'))?.detail ?? k.draft;
   return <div className="sx-gap"><h2>The agent checked the store</h2>
     <div className="card tw"><table className="t sx-tab"><tbody>
       <tr><td>Ordered by {c.customer}</td><td className="n"><b>{q.qty}</b></td><td>{q.code}</td></tr>
       <tr><td>In the store</td><td className="n">{k.have}</td><td><span className="sx-yes"><Icon name="check" size={15} />Kept for {c.customer}, leave on {d1(k.first)}</span></td></tr>
       <tr><td>Short</td><td className="n"><b className="rd">{k.short}</b></td><td>Production has to make them by {d1(k.rest)}</td></tr></tbody></table></div>
-    <p className="sx-next"><b>Next step:</b> the agent has written to {k.to}. It goes out only after your yes.</p>
-    <textarea className="sx-t" rows={11} aria-label="Message to production" value={text} onChange={(e) => set(e.target.value)} />
-    <Turn c={c}><button className="b p" disabled={!text.trim()} onClick={() => act('stock', { text }, 'follow', 'Sent to production. The order goes to dispatch.')}>Approve and send to production</button><span className="so">Internal message. You can change the text before.</span></Turn></div>;
+    <p className="sx-next">{open ? <><b>Next step:</b> the agent has written to {k.to}. It goes out only after your yes.</> : <><b>Done:</b> the message went to {k.to}.</>}</p>
+    <textarea className="sx-t" rows={11} aria-label="Message to production" readOnly={!open} value={open ? text : sent} onChange={(e) => set(e.target.value)} />
+    {open && <Turn c={c}><button className="b p" disabled={!text.trim()} onClick={() => act('stock', { text }, 'follow', 'Sent to production. The order goes to dispatch.')}>Approve and send to production</button><span className="so">Internal message. You can change the text before.</span></Turn>}</div>;
 }
 
 /* ---------- what the demo plays by itself ---------- */
