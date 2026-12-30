@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FIELDS, SACTS, STEAM, missing, reached, readTell, showField, type Fields, type SAct, type SCase } from '../../../shared/sales.ts';
 import { inr, post, useApp } from '../api.ts';
 import { Icon } from '../ui.tsx';
-import { d1, dayName } from '../purchase/kit.tsx';
+import { HOW, d1, dayName } from '../purchase/kit.tsx';
 import { Sim, Turn, inr2, sumsOf, useS } from './kit.tsx';
 
 const WHO: Record<SAct, string> = { mail: 'Enquiry agent', miss: 'Enquiry agent', ask: 'You', reply: 'Enquiry agent', match: 'Quotation agent', engineer: 'Engineer', quote: 'Quotation agent', follow: 'Follow-up agent' };
@@ -22,6 +22,9 @@ export function Flow({ c, live }: { c: SCase; live: boolean }) {
   const open = (p.at === 'ask' && c.phase === 'ask') || (p.at === 'reply' && c.phase === 'wait') || (p.at === 'engineer' && c.phase === 'engineer') || (p.at === 'quote' && c.phase === 'quote') || (p.at === 'follow');
   useEffect(() => { if (!on || !next || open || reading) return; const t = setTimeout(() => go({ at: next }), STAY[p!.at] ?? 3000); return () => clearTimeout(t); }); // each new state sets the clock again only when the part changes
   useEffect(() => { left.current?.scrollTo({ top: 0 }); }, [shown]);
+  // While the flow runs, the demo plays the customer and the yes of the sales team. Only the quotation waits for a real click.
+  const auto = on && !look && !reading, job = auto ? autoJob(c, p.at, s) : null;
+  useEffect(() => { if (!job) return; const t = setTimeout(() => { void act(job.url, job.body, p!.at); }, job.wait); return () => clearTimeout(t); }, [job?.url, job?.wait, c.phase, c.steps.length, p.at]); // eslint-disable-line react-hooks/exhaustive-deps
   const act = async (url: string, body: object, at: SAct, done?: string) => { if (await run(() => post(`s/${url}`, { id: c.id, user: me.id, ...body }), done)) { go({ at, on: true }); return true; } return false; };
   const found = told(c, s), list = SACTS.filter((a) => (a === 'engineer' ? acts.includes(a) : ['ask', 'reply'].includes(a) ? !(c.first && !missing(c.first).length && !c.asked) : a === 'quote' || a === 'follow' ? !(c.engineer && !c.engineer.code) : true));
   const fresh = c.phase === 'new', you = open && !!c.approver, role = shown === 'ask' ? 'Enquiry agent' : shown === 'engineer' ? 'Quotation agent' : WHO[shown], icon = STEAM.find((m) => m.role === role)?.icon ?? 'mail';
@@ -33,7 +36,7 @@ export function Flow({ c, live }: { c: SCase; live: boolean }) {
       <div className="lx-who"><i><Icon name={icon} size={18} /></i><div><b>{role}</b><small>{fresh ? 'Has not started yet' : JOB[shown]}</small></div>{look && look !== p.at ? <button className="b" onClick={() => setLook(null)}>Back to now</button> : (reading || (on && next && !open)) && <i className="sp1" />}</div>
       <div className={`lx-s${on && !look ? '' : ' still'}`} key={`${shown}-${c.phase === 'new'}-${s.run}`}>
         {shown === 'mail' ? <Mail c={c} text={c.mail} f={fresh ? {} : readable(c)} subject={c.subject} big={fresh ? `${c.customer} has sent an enquiry.` : `The email says ${plural(Object.keys(readable(c)).length, 'thing')} clearly.`} />
-          : shown === 'miss' ? <Miss c={c} /> : shown === 'ask' ? <Ask c={c} act={act} /> : shown === 'reply' ? <Reply key={c.reply} c={c} act={act} busy={reading} /> : shown === 'match' ? <Match c={c} /> : shown === 'engineer' ? <Engineer c={c} act={act} back={() => setLook('reply')} /> : shown === 'quote' ? <QuotePage c={c} act={act} /> : <Follow c={c} act={act} />}
+          : shown === 'miss' ? <Miss c={c} /> : shown === 'ask' ? <Ask c={c} act={act} /> : shown === 'reply' ? <Reply key={c.reply} c={c} act={act} busy={reading} auto={auto && !!c.ready} /> : shown === 'match' ? <Match c={c} /> : shown === 'engineer' ? <Engineer c={c} act={act} back={() => setLook('reply')} /> : shown === 'quote' ? <QuotePage c={c} act={act} /> : <Follow c={c} act={act} auto={auto} typing={job?.url === 'hear'} />}
       </div>
     </div>
     <aside className="lx-r"><h2>AI Sales Executive</h2><p className="so">{c.customer}, {c.id}</p>
@@ -75,8 +78,9 @@ function Ask({ c, act }: { c: SCase; act: Act_ }) {
 }
 const HAND = /The trolleys are pushed by hand on a smooth concrete floor at normal room temperature\./;
 const IFS: [string, string][] = [['Normal use', 'The trolleys are pushed by hand on a smooth concrete floor at normal room temperature.'], ['A vehicle pulls it', 'The trolleys are pulled by an electric tug on a smooth concrete floor at normal room temperature.'], ['It is 120 °C there', 'The trolleys are pushed by hand on a smooth concrete floor at 120 °C.'], ['They forget the weight', '']];
-function Reply({ c, act, busy }: { c: SCase; act: Act_; busy: boolean }) {
+function Reply({ c, act, busy, auto }: { c: SCase; act: Act_; busy: boolean; auto: boolean }) {
   const open = c.phase === 'wait', can = open || c.phase === 'engineer' || c.phase === 'quote', [edit, setEdit] = useState(open), [text, set] = useState(c.reply || c.ready), base = HAND.test(c.ready);
+  if (open && (auto || busy) && !c.reply) return <><p className="px-big">{busy ? 'The answer has come. The agent reads it.' : 'The questions are with the customer.'}</p><article className="lx-mail"><header><i>{(c.person || c.customer).split(' ').map((w) => w[0]).slice(0, 2).join('')}</i><div><b>Re: {c.subject}</b><small>{[c.person, c.customer].filter(Boolean).join(', ')}</small></div></header><div className="tx"><div className="px-m them dots"><i /><i /><i /></div><p className="so">{busy ? 'Reading the answer' : 'The customer is writing an answer'}</p></div></article><p className="so px-note">The customer is simulated. No email leaves this computer.</p></>;
   if (!edit && !open) return <><Mail c={c} text={c.reply} f={c.fields ?? {}} back subject={`Re: ${c.subject}`} big="The customer has answered. Now nothing is missing." />{can && <p className="sx-more"><button className="b" onClick={() => setEdit(true)}>Change the answer</button><span className="so">Try another answer and see what the agent does.</span></p>}</>;
   return <><p className="px-big">The questions are with the customer.</p><div className="sx-demo"><h2>Demo: you are the customer</h2><p className="so">Change the answer if you like, then send it.</p>
     {base && <div className="sx-chips">{IFS.map(([name, line]) => { const t = line ? c.ready.replace(HAND, line) : c.ready.replace('Empty trolley weight is 60 kg. ', ''); return <button key={name} className="b" aria-pressed={text === t} onClick={() => set(t)}>{name}</button>; })}</div>}
@@ -132,22 +136,59 @@ function TellQuote({ save }: { save: (set: object) => Promise<boolean> }) {
 }
 
 /* ---------- the follow-up ---------- */
-function Follow({ c, act }: { c: SCase; act: Act_ }) {
+function Follow({ c, act, auto, typing }: { c: SCase; act: Act_; auto: boolean; typing: boolean }) {
   const s = useS(), q = c.quote!, h = c.heard, sku = s.skus.find((x) => x.code === q.code)!, net = Math.round(sku.rate * (100 - q.disc)) / 100, [text, set] = useState(''), wait = ['sent', 'call', 'later'].includes(c.phase), sent = c.plan.filter((x) => x.sent).length;
   const says: [string, string][] = [['Delivery is too late', 'Thank you for the quotation. The delivery is too late for us.'], ['The price is high', 'Your price is high. Please give us your best price.'], ['An order with another rate', `Please go ahead. Our purchase order: ${q.qty} nos at ₹${(net - 17.5).toFixed(2)} each.`], ['An order that matches', `Please go ahead. Our purchase order: ${q.qty} nos at ₹${net.toFixed(2)} each.`], ['We need it later', 'Our project is postponed by 2 months.']];
   return <><p className="px-big">{c.phase === 'won' ? <>The order is won. <b>{inr(sumsOf(s, c).t.total)}</b></> : c.phase === 'heard' ? h!.means + '.' : c.phase === 'later' ? `The agent asks again on ${d1(c.remind)}.` : c.phase === 'closed' ? 'This one is closed. No more messages go out.' : c.phase === 'call' ? `Three reminders, no answer. Please call ${c.person || c.customer}.` : 'The agent keeps this quotation in mind.'}</p>
-    <ol className="sx-days">{c.plan.map((x, i) => <li key={x.day + i} className={x.sent ? 'ok' : c.phase !== 'sent' ? 'off' : ''}><small>{dayName(x.day)}, {d1(x.day)}</small><b>{x.sent ? 'Sent' : c.phase !== 'sent' ? 'Stopped' : `Reminder ${i + 1}`}</b><p>{x.text}</p></li>)}</ol>
-    {h && c.phase === 'heard' && <Heard key={h.text} c={c} act={act} />}
-    {h && !wait && c.phase !== 'heard' && <p className="nt sx-gap">{c.customer}: “{h.text}”</p>}
+    <Chat c={c} typing={typing} />
+    {c.phase === 'sent' && <ol className="sx-days sx-gap">{c.plan.map((x, i) => <li key={x.day + i} className={x.sent ? 'ok' : ''}><small>{dayName(x.day)}, {d1(x.day)}</small><b>{x.sent ? 'Sent' : `Reminder ${i + 1}, ${i ? 'WhatsApp' : 'email'}`}</b><p>{x.text}</p></li>)}</ol>}
+    {h && c.phase === 'heard' && <Heard key={h.text} c={c} act={act} auto={auto} />}
     {c.phase === 'call' && <Turn c={c}><button className="b" onClick={() => act('close', {}, 'follow')}>Called, no need any more</button></Turn>}
-    {wait && <div className="sx-demo"><h2>Demo: what happens next?</h2>{c.phase === 'sent' && <p className="sx-nx"><button className="b" onClick={() => act('next', {}, 'follow', `Reminder ${sent + 1} is sent.`)}>No answer, go to {d1(c.plan.find((x) => !x.sent)!.day)}</button><span className="so">or the customer answers:</span></p>}
+    {wait && !auto && <div className="sx-demo"><h2>Demo: what happens next?</h2>{c.phase === 'sent' && <p className="sx-nx"><button className="b" onClick={() => act('next', {}, 'follow', `Reminder ${sent + 1} is sent.`)}>No answer, go to {d1(c.plan.find((x) => !x.sent)!.day)}</button><span className="so">or the customer answers:</span></p>}
       <div className="sx-chips">{says.map(([name, t]) => <button key={name} className="b" aria-pressed={text === t} onClick={() => set(t)}>{name}</button>)}</div><textarea className="sx-t" rows={2} aria-label="Answer of the customer" placeholder="Choose an answer above, or write your own" value={text} onChange={(e) => set(e.target.value)} /><div className="ac"><button className="b p" disabled={text.trim().length < 2} onClick={() => act('hear', { text }, 'follow')}>Send as the customer</button></div></div>}</>;
 }
-function Heard({ c, act }: { c: SCase; act: Act_ }) {
-  const h = c.heard!, [text, set] = useState(h.draft);
-  return <div className="sx-gap"><p className="nt">{c.customer}: “{h.text}”</p>
+function Heard({ c, act, auto }: { c: SCase; act: Act_; auto: boolean }) {
+  const s = useS(), h = c.heard!, [text, set] = useState(h.draft), who = s.people.find((x) => x.id === c.approver);
+  return <div className="sx-gap">{auto && h.draft && who && <p className="sx-auto"><i className="sp1" />Demo: {who.name} says yes in a moment. Press Pause to change the text.</p>}
     {h.rows.length > 0 && <div className="card tw"><table className="t sx-tab"><thead><tr><th>Order against quotation</th><th className="n">Quotation</th><th className="n">Their order</th><th></th></tr></thead><tbody>{h.rows.map((r) => <tr key={r.what}><td>{r.what}</td><td className="n">{r.ours}</td><td className="n">{r.theirs}</td><td>{r.ok ? <span className="sx-yes"><Icon name="check" size={15} />Same</span> : <b className="rd">Different</b>}</td></tr>)}</tbody></table></div>}
     <p className="sx-next"><b>Next step:</b> {h.next}.</p>
     {h.draft && <textarea className="sx-t" rows={10} aria-label="Answer to the customer" value={text} onChange={(e) => set(e.target.value)} />}
     <Turn c={c}>{h.draft ? <button className="b p" disabled={!text.trim()} onClick={() => act('answer', { text }, 'follow', 'Approved. The answer is sent.')}>Approve and send</button> : <button className="b p" onClick={() => act('answer', {}, 'follow')}>{h.kind === 'stop' ? 'Close it' : 'I have read it'}</button>}{(h.kind === 'price' || h.kind === 'late') && <button className="b" onClick={() => act('answer', { again: true }, 'quote')}>Change the quotation</button>}</Turn></div>;
+}
+
+/* ---------- what the demo plays by itself ---------- */
+/** The customer of the story. The agents do the rest, as they would with a real answer. */
+const SAY = (c: SCase, net: number) => [
+  'Sir, quotation mil gaya, thank you. But the delivery is too late for us. We need them this week.',
+  `Okay, two deliveries are fine. Please go ahead. Our purchase order: ${c.quote!.qty} nos at ₹${(net - 17.5).toFixed(2)} each.`,
+  `Sorry, our mistake. Corrected purchase order: ${c.quote!.qty} nos at ₹${net.toFixed(2)} each.`];
+const heardSoFar = (c: SCase) => c.steps.filter((x) => x.who === 'Follow-up agent' && x.text.startsWith('Read the answer:')).length;
+/** The next thing the demo does by itself, or nothing when a person has to act. */
+function autoJob(c: SCase, at: SAct, s: ReturnType<typeof useS>): { url: string; body: object; wait: number } | null {
+  if (at === 'ask' && c.phase === 'ask' && c.approver) return { url: 'ask-customer', body: { text: c.draft, user: c.approver }, wait: 5000 };
+  if (at === 'reply' && c.phase === 'wait' && c.ready && !c.reply) return { url: 'reply', body: { text: c.ready }, wait: 5000 };
+  if (at !== 'follow' || !c.quote) return null;
+  if (c.phase === 'heard') return c.heard?.draft && c.approver ? { url: 'answer', body: { text: c.heard.draft, user: c.approver }, wait: 6500 } : null;
+  if (c.phase !== 'sent') return null;
+  const n = heardSoFar(c), sent = c.plan.filter((x) => x.sent).length, sku = s.skus.find((x) => x.code === c.quote!.code)!, net = Math.round(sku.rate * (100 - c.quote.disc)) / 100;
+  if (n >= 3) return null;
+  if (n === 0 && sent < 2) return { url: 'next', body: {}, wait: 4000 };
+  return { url: 'hear', body: { text: SAY(c, net)[n] }, wait: 5500 };
+}
+type Line_ = { side: 'us' | 'them'; how: keyof typeof HOW; text: string; day: string; understood?: string };
+/** The talk with the customer, as the agent had it: quotation, reminders, answers. */
+function Chat({ c, typing }: { c: SCase; typing: boolean }) {
+  const s = useS(), list: Line_[] = [];
+  for (const x of c.steps) {
+    const r = x.text.match(/^Sent reminder (\d)/);
+    if (x.who === 'Quotation agent' && /^Quotation .* sent to/.test(x.text)) list.push({ side: 'us', how: 'email', day: x.day, text: `${x.text.replace(/ sent to .*/, '')} is attached: ${c.quote!.qty} × ${c.quote!.code}, ${inr(sumsOf(s, c).t.total)}.` });
+    else if (r) list.push({ side: 'us', how: r[1] === '1' ? 'email' : 'whatsapp', day: x.day, text: x.detail });
+    else if (x.who === 'Follow-up agent' && x.text.startsWith('Read the answer: ')) list.push({ side: 'them', how: 'whatsapp', day: x.day, text: x.detail.replace(/^“|”$/g, ''), understood: x.text.slice(17) });
+    else if (/approved the answer$/i.test(x.text)) list.push({ side: 'us', how: 'email', day: x.day, text: x.detail.replace(/^Dear [^\n]*\n\n/, '').replace(/\n\nRegards,[\s\S]*$/, '') });
+  }
+  const last = list.at(-1), end = useRef<HTMLDivElement>(null);
+  // The newest message, and what the agent does with it, come into view.
+  useEffect(() => { const l = end.current?.closest('.lx-l'); if (l && list.length > 1) l.scrollTo({ top: l.scrollHeight, behavior: 'smooth' }); }, [list.length, typing, c.phase]);
+  return <div className="px-talks sx-chat"><article><header><i>{(c.person || c.customer).split(' ').map((w) => w[0]).slice(0, 2).join('')}</i><div><b>{c.person || c.customer}</b><small>{c.customer}</small></div>{last && <span>{HOW[last.how]}</span>}</header>
+    <div className="px-lines">{list.map((m, i) => <div key={i} className={`px-m ${m.side}`}><p>{m.text}</p>{m.understood && <p className="un"><b>The agent understood:</b> {m.understood}</p>}<small>{HOW[m.how]}, {d1(m.day)}</small></div>)}{typing && <div className="px-m them dots"><i /><i /><i /></div>}{!typing && last?.side === 'us' && c.phase === 'sent' && <p className="so">Waiting for the answer</p>}<div ref={end} /></div></article></div>;
 }

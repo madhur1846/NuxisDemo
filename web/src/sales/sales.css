@@ -23,3 +23,6 @@ textarea.sx-t{width:100%;padding:14px 18px;border-radius:12px;font-size:15.5px;l
 .sx-top:has(.sx-turn){flex-wrap:wrap;gap:8px 20px}.sx-top .sx-turn{width:100%}
 .sx-tab th.n+th:not(.n),.sx-tab td.n+td:not(.n){padding-left:14px!important}.sx-ag h2.gap{margin-top:24px}
 .sx-tab td:first-child b{white-space:nowrap}
+/* The talk with the customer on the follow-up, and the note that the demo plays a yes. */
+.sx-chat{grid-template-columns:minmax(0,1fr)!important}.sx-chat .px-lines{min-height:120px}.sx-chat .px-m{max-width:78%}
+.sx-auto{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:9px 14px;border-radius:10px;background:#f6f7f9;color:var(--soft);font-size:14px}

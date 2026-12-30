@@ -59,3 +59,10 @@ test('Claude reads: a value without its words in the email is dropped, and a fai
   answer = { ...none, qty: { value: 100, words: '100 heavy duty' }, dia: { value: 125, words: '125 mm' } }; await K.startCase('E-201'); assert.deepEqual(Object.keys(c().first!), ['qty']); assert.equal(c().reader, 'Claude');
   K.resetSales(); answer = null; await K.startCase('E-201'); assert.equal(c().first!.load!.v, 300); assert.match(c().reader, /rules/);
 });
+test('the story the Live agent plays by itself: late, an order with a wrong rate, the right order, won', async () => {
+  await K.startCase('E-201'); K.sendQuestions('E-201', c().approver, c().draft); await K.replyCase('E-201', c().ready); K.approveQuote('E-201', 'neha');
+  K.nextReminder('E-201'); K.nextReminder('E-201'); assert.equal(c().plan.filter((x) => x.sent).length, 2);
+  K.hearCase('E-201', 'Sir, quotation mil gaya, thank you. But the delivery is too late for us. We need them this week.'); assert.equal(c().heard!.kind, 'late'); K.answerCase('E-201', c().approver, c().heard!.draft, false); assert.equal(c().phase, 'sent');
+  K.hearCase('E-201', 'Okay, two deliveries are fine. Please go ahead. Our purchase order: 100 nos at ₹790.00 each.'); assert.deepEqual(c().heard!.rows.map((r) => r.ok), [true, false]); K.answerCase('E-201', c().approver, c().heard!.draft, false); assert.equal(c().phase, 'sent');
+  K.hearCase('E-201', 'Sorry, our mistake. Corrected purchase order: 100 nos at ₹807.50 each.'); K.answerCase('E-201', c().approver, c().heard!.draft, false); assert.equal(c().phase, 'won'); assert.ok(checkAudit().ok);
+});
