@@ -54,7 +54,7 @@ function told(c: SCase, s: ReturnType<typeof useS>): Record<SAct, { text: string
   const gone = c.first ? missing(c.first).length : 0, r = c.plan.find((x) => !x.sent);
   return { mail: { text: c.first ? `${plural(FIELDS.length - gone, 'detail')} found` : '' }, miss: { text: gone ? `${plural(gone, 'detail')} missing` : 'Nothing is missing', bad: gone > 0 }, ask: { text: c.phase === 'ask' ? 'Read the questions and approve them' : 'Sent' }, reply: { text: c.phase === 'wait' ? 'Waits for the customer' : 'Now everything is there' },
     match: { text: c.risks.length ? `${c.need} kg on one castor. No quotation yet` : c.quote ? `${c.quote.code} fits, ${c.need} kg on one castor` : '', bad: c.risks.length > 0 }, engineer: { text: c.engineer ? (c.engineer.code ? `${c.engineer.by} allowed ${c.engineer.code}` : 'We cannot supply it') : 'Anil Sharma has to look at it', bad: !!c.engineer && !c.engineer.code },
-    quote: { text: c.quote ? `${inr(sumsOf(s, c).t.total)}${c.approved && c.sentOn ? `, approved by ${c.approved}` : ''}` : '' }, follow: { text: c.phase === 'won' ? 'Order won' : c.phase === 'later' ? `Asks again on ${d1(c.remind)}` : c.phase === 'closed' ? 'Closed' : c.heard && c.phase === 'heard' ? c.heard.means : r ? `Next reminder on ${d1(r.day)}` : 'Call the customer' } };
+    quote: { text: c.quote ? `${inr(sumsOf(s, c).t.total)}${c.approved && c.sentOn ? `, approved by ${c.approved}` : ''}` : '' }, follow: { text: c.phase === 'won' ? 'Order won' : c.phase === 'later' ? `Asks again on ${d1(c.remind)}` : c.phase === 'closed' ? 'Closed' : c.heard && c.phase === 'heard' ? c.heard.means : c.phase === 'stock' && c.stock ? `${c.stock.short} short, message to production waits` : r ? `Next reminder on ${d1(r.day)}` : 'Call the customer' } };
 }
 
 /* ---------- the emails ---------- */
@@ -120,7 +120,7 @@ function QuotePage({ c, act }: { c: SCase; act: Act_ }) {
         <tr><td>Discount in %<small>{q.disc === c.discount.pct ? c.discount.note : 'Changed by a person'}</small></td><td className="n"><Edit k="disc" v={q.disc} name="Discount in percent" max={15} /></td></tr><tr><td>After discount</td><td className="n">{inr2(t.net)}</td></tr>
         <tr><td>Freight</td><td className="n"><Edit k="freight" v={q.freight} name="Freight in rupees" /></td></tr>
         {t.inter ? <tr><td>IGST {sku.gst}%</td><td className="n">{inr2(t.gst)}</td></tr> : <><tr><td>CGST {sku.gst / 2}%</td><td className="n">{inr2(t.gst / 2)}</td></tr><tr><td>SGST {sku.gst / 2}%</td><td className="n">{inr2(t.gst / 2)}</td></tr></>}
-        <tr className="tot"><td>Total</td><td className="n">{inr2(t.total)}</td></tr></tbody></table><p className="so">Valid for {q.valid} days. All castors leave on {d1(q.ready)}.</p></article>
+        <tr className="tot"><td>Total</td><td className="n">{inr2(t.total)}</td></tr></tbody></table><p className="so">Valid for {q.valid} days. All castors leave on {d1(q.ready)}.{s.company.pay ? ` Payment: ${s.company.pay}.` : ''}</p></article>
       <div><h2>What the agent checked</h2><ul className="sx-c">
         <li><b>The castor carries the load</b><small>Needed {c.need} kg, it carries {sku.load} kg{c.engineer ? `. Allowed by ${c.engineer.by}` : ''}</small></li><li><b>The rate is from the price list</b><small>{sku.code}, {inr(sku.rate)}</small></li>
         <li><b>The GST is right for {showField('place', c.fields!.place!.v)}</b><small>{t.inter ? `Another state than ${s.company.state}, so IGST` : `Same state, so CGST and SGST`}</small></li>
@@ -139,10 +139,11 @@ function TellQuote({ save }: { save: (set: object) => Promise<boolean> }) {
 function Follow({ c, act, auto, typing }: { c: SCase; act: Act_; auto: boolean; typing: boolean }) {
   const s = useS(), q = c.quote!, h = c.heard, sku = s.skus.find((x) => x.code === q.code)!, net = Math.round(sku.rate * (100 - q.disc)) / 100, [text, set] = useState(''), wait = ['sent', 'call', 'later'].includes(c.phase), sent = c.plan.filter((x) => x.sent).length;
   const says: [string, string][] = [['Delivery is too late', 'Thank you for the quotation. The delivery is too late for us.'], ['The price is high', 'Your price is high. Please give us your best price.'], ['An order with another rate', `Please go ahead. Our purchase order: ${q.qty} nos at ₹${(net - 17.5).toFixed(2)} each.`], ['An order that matches', `Please go ahead. Our purchase order: ${q.qty} nos at ₹${net.toFixed(2)} each.`], ['We need it later', 'Our project is postponed by 2 months.']];
-  return <><p className="px-big">{c.phase === 'won' ? <>{c.steps.find((x) => x.text.startsWith('Accepted the order'))?.who ?? 'The sales team'} accepted the order. <b>{inr(sumsOf(s, c).t.total)}</b> goes to dispatch.</> : c.phase === 'heard' ? h!.means + '.' : c.phase === 'later' ? `The agent asks again on ${d1(c.remind)}.` : c.phase === 'closed' ? 'This one is closed. No more messages go out.' : c.phase === 'call' ? `Three reminders, no answer. Please call ${c.person || c.customer}.` : 'The agent keeps this quotation in mind.'}</p>
+  return <><p className="px-big">{c.phase === 'won' ? <>{c.steps.find((x) => x.text.startsWith('Accepted the order'))?.who ?? 'The sales team'} accepted the order. <b>{inr(sumsOf(s, c).t.total)}</b> goes to dispatch.</> : c.phase === 'stock' && c.stock ? <>Order accepted. <b>Only {c.stock.have} of {q.qty} are in the store.</b></> : c.phase === 'heard' ? h!.means + '.' : c.phase === 'later' ? `The agent asks again on ${d1(c.remind)}.` : c.phase === 'closed' ? 'This one is closed. No more messages go out.' : c.phase === 'call' ? `Three reminders, no answer. Please call ${c.person || c.customer}.` : 'The agent keeps this quotation in mind.'}</p>
     <Chat c={c} typing={typing} />
     {c.phase === 'sent' && <ol className="sx-days sx-gap">{c.plan.map((x, i) => <li key={x.day + i} className={x.sent ? 'ok' : ''}><small>{dayName(x.day)}, {d1(x.day)}</small><b>{x.sent ? 'Sent' : `Reminder ${i + 1}, ${i ? 'WhatsApp' : 'email'}`}</b><p>{x.text}</p></li>)}</ol>}
     {h && c.phase === 'heard' && <Heard key={h.text} c={c} act={act} auto={auto} />}
+    {c.phase === 'stock' && c.stock && <StockCheck c={c} act={act} />}
     {c.phase === 'call' && <Turn c={c}><button className="b" onClick={() => act('close', {}, 'follow')}>Called, no need any more</button></Turn>}
     {wait && !auto && <div className="sx-demo"><h2>Demo: what happens next?</h2>{c.phase === 'sent' && <p className="sx-nx"><button className="b" onClick={() => act('next', {}, 'follow', `Reminder ${sent + 1} is sent.`)}>No answer, go to {d1(c.plan.find((x) => !x.sent)!.day)}</button><span className="so">or the customer answers:</span></p>}
       <div className="sx-chips">{says.map(([name, t]) => <button key={name} className="b" aria-pressed={text === t} onClick={() => set(t)}>{name}</button>)}</div><textarea className="sx-t" rows={2} aria-label="Answer of the customer" placeholder="Choose an answer above, or write your own" value={text} onChange={(e) => set(e.target.value)} /><div className="ac"><button className="b p" disabled={text.trim().length < 2} onClick={() => act('hear', { text }, 'follow')}>Send as the customer</button></div></div>}</>;
@@ -157,12 +158,25 @@ function Heard({ c, act, auto }: { c: SCase; act: Act_; auto: boolean }) {
     <Turn c={c}>{h.draft ? <button className="b p" disabled={!text.trim()} onClick={() => act('answer', { text }, 'follow', match ? 'The order is accepted.' : 'Approved. The answer is sent.')}>{match ? 'Accept the order' : 'Approve and send'}</button> : <button className="b p" onClick={() => act('answer', {}, 'follow')}>{h.kind === 'stop' ? 'Close it' : 'I have read it'}</button>}{(h.kind === 'price' || h.kind === 'late') && <button className="b" onClick={() => act('answer', { again: true }, 'quote')}>Change the quotation</button>}</Turn></div>;
 }
 
+/** After the order: the store is checked, and what is short goes to production after a yes. */
+function StockCheck({ c, act }: { c: SCase; act: Act_ }) {
+  const k = c.stock!, q = c.quote!, [text, set] = useState(k.draft);
+  return <div className="sx-gap"><h2>The agent checked the store</h2>
+    <div className="card tw"><table className="t sx-tab"><tbody>
+      <tr><td>Ordered by {c.customer}</td><td className="n"><b>{q.qty}</b></td><td>{q.code}</td></tr>
+      <tr><td>In the store</td><td className="n">{k.have}</td><td><span className="sx-yes"><Icon name="check" size={15} />Kept for {c.customer}, leave on {d1(k.first)}</span></td></tr>
+      <tr><td>Short</td><td className="n"><b className="rd">{k.short}</b></td><td>Production has to make them by {d1(k.rest)}</td></tr></tbody></table></div>
+    <p className="sx-next"><b>Next step:</b> the agent has written to {k.to}. It goes out only after your yes.</p>
+    <textarea className="sx-t" rows={11} aria-label="Message to production" value={text} onChange={(e) => set(e.target.value)} />
+    <Turn c={c}><button className="b p" disabled={!text.trim()} onClick={() => act('stock', { text }, 'follow', 'Sent to production. The order goes to dispatch.')}>Approve and send to production</button><span className="so">Internal message. You can change the text before.</span></Turn></div>;
+}
+
 /* ---------- what the demo plays by itself ---------- */
 /** The customer of the story. The agents do the rest, as they would with a real answer. */
 const SAY = (c: SCase, net: number) => [
   'Sir, quotation mil gaya, thank you. But the delivery is too late for us. We need them this week.',
-  `Okay, two deliveries are fine. Please go ahead. Our purchase order: ${c.quote!.qty} nos at ₹${(net - 17.5).toFixed(2)} each.`,
-  `Sorry, our mistake. Corrected purchase order: ${c.quote!.qty} nos at ₹${net.toFixed(2)} each.`];
+  `Okay, two deliveries are fine. Please go ahead. Our purchase order: ${c.quote!.qty} nos ${c.quote!.code} at ₹${(net - 17.5).toFixed(2)} each, payment 45 days.`,
+  `Sorry, our mistake. Corrected purchase order: ${c.quote!.qty} nos ${c.quote!.code} at ₹${net.toFixed(2)} each, payment 30 days.`];
 const heardSoFar = (c: SCase) => c.steps.filter((x) => x.who === 'Follow-up agent' && x.text.startsWith('Read the answer:')).length;
 /** The next thing the demo does by itself, or nothing when a person has to act. */
 function autoJob(c: SCase, at: SAct, s: ReturnType<typeof useS>): { url: string; body: object; wait: number } | null {

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { checkAudit, listAudit } from '../db.ts';
 import { canGoLive, chatAbout, explain, liveModel } from '../agent/live.ts';
-import { addEnquiry, answerCase, approveQuote, caseOf, changeQuote, closeCase, engineerSays, hearCase, nextReminder, replyCase, resetSales, salesState, sendQuestions, startCase, theSales, writeOld } from './desk.ts';
+import { addEnquiry, answerCase, approveQuote, caseOf, changeQuote, closeCase, engineerSays, hearCase, nextReminder, replyCase, resetSales, stockCase, salesState, sendQuestions, startCase, theSales, writeOld } from './desk.ts';
 import { answerSales, salesBrief } from './ask.ts';
 
 export const sales = Router();
@@ -18,6 +18,7 @@ sales.post('/approve', (req, res) => { const b = z.object({ id: Id, user: Id }).
 sales.post('/next', (req, res) => { const b = z.object({ id: Id }).parse(req.body); nextReminder(b.id); res.json(ok); });
 sales.post('/hear', (req, res) => { const b = z.object({ id: Id, text: Text }).parse(req.body); hearCase(b.id, b.text); res.json(ok); });
 sales.post('/answer', (req, res) => { const b = z.object({ id: Id, user: Id, text: z.string().trim().max(4000).default(''), again: z.boolean().default(false) }).parse(req.body); answerCase(b.id, b.user, b.text, b.again); res.json(ok); });
+sales.post('/stock', (req, res) => { const b = z.object({ id: Id, user: Id, text: Text }).parse(req.body); stockCase(b.id, b.user, b.text); res.json(ok); });
 sales.post('/close', (req, res) => { const b = z.object({ id: Id, user: Id }).parse(req.body); caseOf(b.id); closeCase(b.id, b.user); res.json(ok); });
 sales.post('/old', (req, res) => { const b = z.object({ id: Id, user: Id, text: Text }).parse(req.body); writeOld(b.id, b.user, b.text); res.json(ok); });
 sales.post('/reset', (_req, res) => { resetSales(); res.json(ok); });

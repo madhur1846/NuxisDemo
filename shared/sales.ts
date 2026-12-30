@@ -25,18 +25,20 @@ export interface Totals { gross: number; less: number; net: number; tax: number;
 export interface SStep { who: string; text: string; detail: string; day: string; at: string }
 export type Kind = 'late' | 'price' | 'order' | 'postponed' | 'lost' | 'stop' | 'other';
 export interface Heard { kind: Kind; text: string; means: string; next: string; draft: string; rows: { what: string; ours: string; theirs: string; ok: boolean }[]; /** What a different order costs, in money. */ warn?: string }
-export type Phase = 'new' | 'ask' | 'wait' | 'engineer' | 'quote' | 'sent' | 'heard' | 'later' | 'call' | 'won' | 'closed';
+export type Phase = 'new' | 'ask' | 'wait' | 'engineer' | 'quote' | 'sent' | 'heard' | 'stock' | 'later' | 'call' | 'won' | 'closed';
+/** After an order: what the store has, and the message to production for the rest. */
+export interface Stock { have: number; short: number; first: string; rest: string; to: string; draft: string }
 export interface SCase {
   id: string; customer: string; person: string; subject: string; mail: string; at: string; day: string; own: boolean;
   phase: Phase; approver: string; first: Fields | null; draft: string; asked: string; ready: string; reply: string; fields: Fields | null;
   need: number; fits: Fit[]; risks: string[]; engineer: { by: string; note: string; code: string } | null;
   quote: Quote | null; discount: { pct: number; note: string }; approved: string; sentOn: string; plan: { day: string; text: string; sent: boolean }[]; heard: Heard | null; remind: string;
-  steps: SStep[]; reader: string;
+  steps: SStep[]; reader: string; stock?: Stock | null;
 }
 export interface OpenQ { id: string; customer: string; person: string; item: string; value: number; sent: string; done: number; next: string; last: string }
 export interface OldQ { id: string; customer: string; person: string; item: string; value: number; sent: string; last: string; lastOn: string; advice: 'write' | 'wait' | 'leave'; why: string; draft: string; done: string }
 export interface SPerson { id: string; name: string; role: string; max: number }
-export interface SState { company: { name: string; note: string; state: string }; people: SPerson[]; day: string; cases: SCase[]; open: OpenQ[]; old: OldQ[]; skus: Sku[]; freight: Record<string, number>; busy: string; run: number }
+export interface SState { company: { name: string; note: string; state: string; pay?: string }; people: SPerson[]; day: string; cases: SCase[]; open: OpenQ[]; old: OldQ[]; skus: Sku[]; freight: Record<string, number>; busy: string; run: number }
 
 const CITY: Record<string, string> = Object.fromEntries(Object.entries({
   'Uttar Pradesh': 'noida,greater noida,ghaziabad,lucknow,kanpur,agra,meerut,uttar pradesh', Delhi: 'new delhi,delhi', Haryana: 'gurugram,gurgaon,faridabad,manesar,sonipat,panipat,bahadurgarh,haryana', Rajasthan: 'jaipur,bhiwadi,neemrana,udaipur,jodhpur,rajasthan', Punjab: 'ludhiana,jalandhar,mohali,punjab', Uttarakhand: 'haridwar,rudrapur,dehradun,pantnagar,uttarakhand',
@@ -124,8 +126,9 @@ const WORD: [Kind, RegExp][] = [
 export const kindOf = (text: string): Kind => WORD.find(([, r]) => r.test(text))?.[0] ?? 'other';
 /** Months or weeks a customer wants to wait, in days. */
 export function waitDays(text: string): number { const m = text.match(/\b(\d+|one|two|three|four|six)\s*(weeks?|months?)\b/i); const n = m ? ({ one: 1, ...NUM } as Record<string, number>)[m[1].toLowerCase()] ?? Number(m[1]) : 0; return m ? n * (/^w/i.test(m[2]) ? 7 : 30) : /next quarter/i.test(text) ? 90 : 30; }
-/** Quantity and rate in an order text. */
-export function readOrder(text: string) { const q = text.match(/\b(\d[\d,]*)\s*(?:nos?\b|pcs|pieces|castors?)/i), r = text.match(/(?:₹|rs\.?|inr|@)\s*(\d[\d,]*(?:\.\d+)?)/i); return { qty: q ? int(q[1]) : null, rate: r ? Number(r[1].replace(/,/g, '')) : null }; }
+/** Quantity, rate, castor code and payment days in an order text. */
+export function readOrder(text: string) { const q = text.match(/\b(\d[\d,]*)\s*(?:nos?\b|pcs|pieces|castors?)/i), r = text.match(/(?:₹|rs\.?|inr|@)\s*(\d[\d,]*(?:\.\d+)?)/i), k = text.match(/\b[A-Z]{2,}-\d+(?:-[A-Z0-9]+)+\b/i), d = text.match(/\b(?:payment|credit)\D{0,20}?(\d{1,3})\s*days?\b/i);
+  return { qty: q ? int(q[1]) : null, rate: r ? Number(r[1].replace(/,/g, '')) : null, code: k ? k[0].toUpperCase() : null, pay: d ? Number(d[1]) : null }; }
 
 /** “Tell the agent” on a quotation: which numbers a sentence changes. */
 export function readTell(text: string): { set: Partial<Pick<Quote, 'qty' | 'disc' | 'freight' | 'valid'>>; understood: string[]; missed: string[] } {

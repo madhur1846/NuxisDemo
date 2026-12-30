@@ -9,6 +9,7 @@
  ],
  "valid_days": 15,
  "payment": "30 days from the bill date",
+ "production": { "name": "Rakesh Verma", "role": "Production head" },
  "dispatch_days": 2,
  "follow_up_days": [2, 5, 10]
 }

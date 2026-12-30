@@ -30,6 +30,7 @@ export function standOf(s: SState, c: SCase): { what: string; waits: string; nex
     case 'quote': return { what: `Quotation ready, ${inr(sumsOf(s, c).t.total)}`, next: `Send ${q!.no}`, ...need };
     case 'sent': return { what: `${q!.no} sent, ${inr(sumsOf(s, c).t.total)}`, waits: c.customer, next: r ? `Reminder on ${d(r.day)}` : 'Read the answer', text: 'Waiting for reply', cls: 'wait' };
     case 'heard': return { what: c.heard!.means, next: 'Send the answer', ...need };
+    case 'stock': return { what: `Order accepted, ${c.stock!.short} castors short`, next: 'Send the message to production', ...need };
     case 'call': return { what: 'No answer to three reminders', next: 'Call the customer', ...need };
     case 'later': return { what: 'They need it later', waits: 'The day', next: `Ask again on ${d(c.remind)}`, text: 'On hold', cls: 'off' };
     case 'won': return { what: `Order received, ${inr(sumsOf(s, c).t.total)}`, waits: 'Nobody', next: 'Dispatch has it', text: 'Order won', cls: 'fin' };
