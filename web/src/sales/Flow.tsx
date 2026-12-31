@@ -232,23 +232,26 @@ function Chat({ c, typing }: { c: SCase; typing: boolean }) {
 }
 
 /* ---------- a call with another customer, at the same time ---------- */
-/** While Ritu writes, the Follow-up agent calls another customer about an open quotation. Simulated, in Hindi. */
+/** While Ritu writes, the Follow-up agent calls another customer about an open quotation and negotiates inside the discount limit. Simulated, in Hindi. */
 const CALL: [Msg['side'], string, string][] = [
-  ['us', 'नमस्ते दीपक जी, मैं Northstar Castors का AI assistant बोल रहा हूँ। हमारी quotation Q-1187, 80 PU castors, आपको मिल गई?', 'Hello Deepak ji, this is the AI assistant of Northstar Castors. Did you get our quotation Q-1187 for 80 PU castors?'],
-  ['them', 'हाँ, मिल गई। लेकिन rate थोड़ा ज़्यादा है। 3% और कम कर दो।', 'Yes, I got it. But the rate is a bit high. Give 3% less.'],
-  ['us', 'Rate मैं खुद नहीं बदल सकता, ये हमारे sales manager तय करते हैं। आप साल में कितने castors लेते हैं? उसके हिसाब से मैं उनसे बात करूँगा।', 'I cannot change the rate myself, our sales manager decides that. How many castors do you buy in a year? I will speak to him with that.'],
-  ['them', 'साल में लगभग 600 लग जाते हैं।', 'About 600 a year.'],
-  ['us', 'ठीक है। कल शाम तक manager का जवाब आपको भेज दूँगा।', 'Okay. I will send you the manager\'s answer by tomorrow evening.'],
-  ['them', 'ठीक है, कल बात करते हैं।', 'Okay, we talk tomorrow.']];
+  ['us', 'नमस्ते दीपक जी, मैं Northstar Castors का AI assistant बोल रहा हूँ। Quotation Q-1187 मिल गई? 80 PU castors, 125 mm, ₹1,120 एक का।', 'Hello Deepak ji, this is the AI assistant of Northstar Castors. Did you get quotation Q-1187? 80 PU castors, 125 mm, ₹1,120 each.'],
+  ['them', 'हाँ, मिल गई। लेकिन rate ज़्यादा है। ₹1,030 पर दो, दूसरा supplier इतने में दे रहा है।', 'Yes, I got it. But the rate is high. Give it at ₹1,030, another supplier gives it at that price.'],
+  ['us', '₹1,030 मुश्किल है, वो लगभग 8% कम है। आप साल में कितने castors लेते हैं?', '₹1,030 is difficult, that is about 8% less. How many castors do you buy in a year?'],
+  ['them', 'लगभग 600 लग जाते हैं।', 'About 600.'],
+  ['us', 'तो ऐसा करते हैं: 80 पर ₹1,086.40 (3% कम)। अगर इस order को 150 कर दें, तो ₹1,064 (5% कम), और 90 castors कल ही निकल जाएँगे।', 'Then let us do this: for 80, ₹1,086.40 (3% less). If you make this order 150, then ₹1,064 (5% less), and 90 castors leave tomorrow.'],
+  ['them', '₹1,050 कर दो, 150 ले लेते हैं।', 'Make it ₹1,050 and we take 150.'],
+  ['us', '₹1,064 मेरा आख़िरी rate है, इससे नीचे सिर्फ़ हमारे sales manager जा सकते हैं। 150 पर ₹1,064 final करें?', '₹1,064 is my last rate. Only our sales manager can go lower. Shall we fix 150 at ₹1,064?'],
+  ['them', 'ठीक है, 150 पर ₹1,064 final। PO भेजता हूँ।', 'Okay, 150 at ₹1,064, final. I will send the PO.'],
+  ['us', 'धन्यवाद दीपक जी। नई quotation 10 मिनट में WhatsApp पर भेज रहा हूँ।', 'Thank you Deepak ji. The new quotation comes on WhatsApp in 10 minutes.']];
 const callStart = new Map<number, number>();
 function Call({ run }: { run: number }) {
   const [, tick] = useState(0); if (!callStart.has(run)) callStart.set(run, Date.now());
-  const shown = Math.min(CALL.length, Math.floor((Date.now() - callStart.get(run)!) / 3800)), done = shown >= CALL.length, list: Msg[] = CALL.map(([side, text, english], i) => ({ id: i, work: 'Q-1187', with: 'Sample Pumps', person: 'Deepak Arora', side, how: 'phone', text, english, day: '', at: '', understood: '' }));
+  const shown = Math.min(CALL.length, Math.floor((Date.now() - callStart.get(run)!) / 3400)), done = shown >= CALL.length, list: Msg[] = CALL.map(([side, text, english], i) => ({ id: i, work: 'Q-1187', with: 'Sample Pumps', person: 'Deepak Arora', side, how: 'phone', text, english, day: '', at: '', understood: '' }));
   useEffect(() => { if (done) return; const t = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(t); }, [done]);
   return <article className="call"><header><i>DA</i><div><b>Deepak Arora</b><small>Sample Pumps, quotation Q-1187</small></div><span>Phone call</span></header>
     <div className="wave" aria-hidden="true">{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ animationDelay: `${(i * 97) % 900}ms`, animationPlayState: done ? 'paused' : 'running' }} />)}</div>
     <div className="px-lines">{shown === 0 && <p className="so">Calling Deepak Arora…</p>}{list.slice(0, shown).map((m) => <div key={m.id} className={`px-m ${m.side}`}><p lang="hi">{m.text}</p><p className="tr">{m.english}</p></div>)}{!done && shown > 0 && <div className={`px-m ${CALL[shown][0]} dots`}><i /><i /><i /></div>}</div>
     {done && <CallButton list={list} />}
-    {done && <footer><Icon name="check" size={15} />Wants 3% less, buys about 600 a year. The agent promised nothing and asks Vikram Rao, Sales manager. Calls back tomorrow.</footer>}
+    {done && <footer><Icon name="check" size={15} />Deal: 150 castors at ₹1,064 (5% less, inside the limit). The order grew from ₹89,600 to ₹1,59,600 before GST. For more than 5% off, it would have asked Vikram Rao. The new quotation goes out after Neha's yes.</footer>}
     <p className="so sx-callnote">AI call, simulated. No call left this computer.</p></article>;
 }
