@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { FIELDS, SACTS, STEAM, missing, reached, readTell, showField, type Fields, type SAct, type SCase } from '../../../shared/sales.ts';
 import { inr, post, useApp } from '../api.ts';
 import { Icon } from '../ui.tsx';
-import { HOW, d1, dayName } from '../purchase/kit.tsx';
+import { CallButton, HOW, d1, dayName } from '../purchase/kit.tsx';
+import type { Msg } from '../../../shared/purchase.ts';
 import { Sim, Turn, inr2, sumsOf, useS } from './kit.tsx';
 
 const WHO: Record<SAct, string> = { mail: 'Enquiry agent', miss: 'Enquiry agent', ask: 'You', reply: 'Enquiry agent', match: 'Quotation agent', engineer: 'Engineer', quote: 'Quotation agent', follow: 'Follow-up agent' };
@@ -226,6 +227,28 @@ function Chat({ c, typing }: { c: SCase; typing: boolean }) {
   const last = list.at(-1), end = useRef<HTMLDivElement>(null);
   // The newest message, and what the agent does with it, come into view.
   useEffect(() => { const l = end.current?.closest('.lx-l'); if (l && list.length > 1) l.scrollTo({ top: l.scrollHeight, behavior: 'smooth' }); }, [list.length, typing, c.phase]);
-  return <div className="px-talks sx-chat"><article><header><i>{(c.person || c.customer).split(' ').map((w) => w[0]).slice(0, 2).join('')}</i><div><b>{c.person || c.customer}</b><small>{c.customer}</small></div>{last && <span>{HOW[last.how]}</span>}</header>
-    <div className="px-lines">{list.map((m, i) => <div key={i} className={`px-m ${m.side}`}><p>{m.text}</p>{m.understood && <p className="un"><b>The agent understood:</b> {m.understood}</p>}<small>{HOW[m.how]}, {d1(m.day)}</small></div>)}{typing && <div className="px-m them dots"><i /><i /><i /></div>}{!typing && last?.side === 'us' && c.phase === 'sent' && <p className="so">Waiting for the answer</p>}<div ref={end} /></div></article></div>;
+  return <div className="px-talks sx-chat sx-par"><article><header><i>{(c.person || c.customer).split(' ').map((w) => w[0]).slice(0, 2).join('')}</i><div><b>{c.person || c.customer}</b><small>{c.customer}</small></div>{last && <span>{HOW[last.how]}</span>}</header>
+    <div className="px-lines">{list.map((m, i) => <div key={i} className={`px-m ${m.side}`}><p>{m.text}</p>{m.understood && <p className="un"><b>The agent understood:</b> {m.understood}</p>}<small>{HOW[m.how]}, {d1(m.day)}</small></div>)}{typing && <div className="px-m them dots"><i /><i /><i /></div>}{!typing && last?.side === 'us' && c.phase === 'sent' && <p className="so">Waiting for the answer</p>}<div ref={end} /></div></article><Call run={s.run} /></div>;
+}
+
+/* ---------- a call with another customer, at the same time ---------- */
+/** While Ritu writes, the Follow-up agent calls another customer about an open quotation. Simulated, in Hindi. */
+const CALL: [Msg['side'], string, string][] = [
+  ['us', 'नमस्ते दीपक जी, मैं Northstar Castors का AI assistant बोल रहा हूँ। हमारी quotation Q-1187, 80 PU castors, आपको मिल गई?', 'Hello Deepak ji, this is the AI assistant of Northstar Castors. Did you get our quotation Q-1187 for 80 PU castors?'],
+  ['them', 'हाँ, मिल गई। लेकिन rate थोड़ा ज़्यादा है। 3% और कम कर दो।', 'Yes, I got it. But the rate is a bit high. Give 3% less.'],
+  ['us', 'Rate मैं खुद नहीं बदल सकता, ये हमारे sales manager तय करते हैं। आप साल में कितने castors लेते हैं? उसके हिसाब से मैं उनसे बात करूँगा।', 'I cannot change the rate myself, our sales manager decides that. How many castors do you buy in a year? I will speak to him with that.'],
+  ['them', 'साल में लगभग 600 लग जाते हैं।', 'About 600 a year.'],
+  ['us', 'ठीक है। कल शाम तक manager का जवाब आपको भेज दूँगा।', 'Okay. I will send you the manager\'s answer by tomorrow evening.'],
+  ['them', 'ठीक है, कल बात करते हैं।', 'Okay, we talk tomorrow.']];
+const callStart = new Map<number, number>();
+function Call({ run }: { run: number }) {
+  const [, tick] = useState(0); if (!callStart.has(run)) callStart.set(run, Date.now());
+  const shown = Math.min(CALL.length, Math.floor((Date.now() - callStart.get(run)!) / 3800)), done = shown >= CALL.length, list: Msg[] = CALL.map(([side, text, english], i) => ({ id: i, work: 'Q-1187', with: 'Sample Pumps', person: 'Deepak Arora', side, how: 'phone', text, english, day: '', at: '', understood: '' }));
+  useEffect(() => { if (done) return; const t = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(t); }, [done]);
+  return <article className="call"><header><i>DA</i><div><b>Deepak Arora</b><small>Sample Pumps, quotation Q-1187</small></div><span>Phone call</span></header>
+    <div className="wave" aria-hidden="true">{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ animationDelay: `${(i * 97) % 900}ms`, animationPlayState: done ? 'paused' : 'running' }} />)}</div>
+    <div className="px-lines">{shown === 0 && <p className="so">Calling Deepak Arora…</p>}{list.slice(0, shown).map((m) => <div key={m.id} className={`px-m ${m.side}`}><p lang="hi">{m.text}</p><p className="tr">{m.english}</p></div>)}{!done && shown > 0 && <div className={`px-m ${CALL[shown][0]} dots`}><i /><i /><i /></div>}</div>
+    {done && <CallButton list={list} />}
+    {done && <footer><Icon name="check" size={15} />Wants 3% less, buys about 600 a year. The agent promised nothing and asks Vikram Rao, Sales manager. Calls back tomorrow.</footer>}
+    <p className="so sx-callnote">AI call, simulated. No call left this computer.</p></article>;
 }
