@@ -28,3 +28,4 @@ textarea.sx-t{width:100%;padding:14px 18px;border-radius:12px;font-size:15.5px;l
 .sx-auto{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:9px 14px;border-radius:10px;background:#f6f7f9;color:var(--soft);font-size:14px}
 
 .sx-chat.sx-par{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)!important;align-items:start}.sx-par .call .px-m{max-width:96%}.sx-callnote{padding:0 14px 10px;font-size:12.5px}@media(max-width:1180px){.sx-chat.sx-par{grid-template-columns:minmax(0,1fr)!important}}
+.sx-why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.sx-why>div{padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#fff}.sx-why>div:first-child{background:var(--side)}.sx-why dt{font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--soft);margin-bottom:4px}.sx-why dd{line-height:1.45}@media(max-width:1180px){.sx-why{grid-template-columns:minmax(0,1fr)}}

@@ -73,6 +73,12 @@ function afterOrder(c: SCase): { job: string; st: 'later' | 'cur' | 'ok' | 'bad'
   return [{ job: 'Negotiate', ...talk }, { job: 'Check the PO against the quotation and contract', ...order }, { job: 'Check the stock', ...stock }, { job: 'Tell production what is short', ...tell }, { job: 'Update the records', ...rec }];
 }
 
+/** Above every yes: what happened, what this yes does, and what happens without it. */
+function Why({ what, yes, no }: { what: React.ReactNode; yes: React.ReactNode; no: React.ReactNode }) {
+  return <dl className="sx-why"><div><dt>What happened</dt><dd>{what}</dd></div><div><dt>If you approve</dt><dd>{yes}</dd></div><div><dt>If not</dt><dd>{no}</dd></div></dl>;
+}
+const fieldName = (k: string) => FIELDS.find(([x]) => x === k)?.[1] ?? k;
+
 /* ---------- the emails ---------- */
 /** An email with a mark on every place the agent took something from. */
 function Mail({ c, text, f, subject, big, back }: { c: SCase; text: string; f: Fields; subject: string; big: string; back?: boolean }) {
@@ -89,6 +95,7 @@ function Miss({ c }: { c: SCase }) {
 function Ask({ c, act }: { c: SCase; act: Act_ }) {
   const [text, set] = useState(c.asked || c.draft), open = c.phase === 'ask';
   return <><p className="px-big">{open ? 'The agent wants to ask this. Shall it go out?' : `Sent to ${c.customer}.`}</p>
+    {open && c.first && <Why what={<>{c.person || c.customer} ({c.customer}) asked for a quotation. {missing(c.first).length} details a safe quotation needs are missing: {missing(c.first).map(fieldName).join(', ')}.</>} yes={<>All questions go to {c.person || c.customer} in one email. When the answer comes, the agent reads it and goes on.</>} no={<>Nothing goes out. You can change the text first. Without the details there is no quotation, because a price now would be a guess.</>} />}
     <textarea className="sx-t" rows={18} aria-label="Email to the customer" readOnly={!open} value={open ? text : c.asked} onChange={(e) => set(e.target.value)} />
     {open && <Turn c={c}><button className="b p" onClick={() => act('ask-customer', { text }, 'ask', 'Approved. The questions are sent.')}>Approve and send</button><span className="so">You can change the text before.</span></Turn>}</>;
 }
@@ -115,8 +122,16 @@ function Match({ c }: { c: SCase }) {
 }
 function Engineer({ c, act, back }: { c: SCase; act: Act_; back: () => void }) {
   const s = useS(), can = s.skus.filter((x) => x.load >= c.need).sort((a, b) => Number(b.temp >= Number(c.fields?.temp?.v ?? 30)) - Number(a.temp >= Number(c.fields?.temp?.v ?? 30)) || a.rate - b.rate), [code, setCode] = useState(can[0]?.code ?? ''), [note, setNote] = useState(''), open = c.phase === 'engineer';
+  const f = c.fields ?? {}, heat = Number(f.temp?.v ?? 30), asked = s.skus.filter((x) => x.mat === f.mat?.v && x.dia === Number(f.dia?.v)), pick = s.skus.find((x) => x.code === code);
   return <><p className="px-big">{open ? 'The agent does not guess. An engineer decides this.' : c.engineer?.code ? <>{c.engineer.by} allowed <b>{c.engineer.code}</b>.</> : `${c.engineer?.by} said no.`}</p>
     {c.risks.map((r) => <p className="nt sx-risk" key={r}>{r}</p>)}
+    {open && <Why what={<>{c.person || c.customer} ({c.customer}) wants {showField('qty', f.qty?.v ?? 0)}, {f.mat?.v} {f.dia?.v} mm. The trolley works at {showField('temp', heat)}. Every {f.mat?.v} castor in the price list is made for {asked.length ? `up to ${Math.max(...asked.map((x) => x.temp))} °C` : 'a lower heat'}, so the agent made no quotation.</>} yes={<>Choose a castor that carries {c.need} kg and the heat, and write the reason. The agent then makes the quotation with that castor, and your reason goes into it.</>} no={<>Press “We cannot supply it” with a reason. No quotation is made, and the customer gets a polite answer.</>} />}
+    {open && <div className="sx-gap"><h2>What the customer told us</h2><div className="card tw"><table className="t sx-tab"><tbody>
+      {(['qty', 'mat', 'dia', 'load', 'tare', 'wheels', 'move', 'floor', 'temp', 'place'] as const).filter((k) => f[k]).map((k) => <tr key={k} className={k === 'temp' && heat > 60 ? 'use' : ''}><td>{fieldName(k)}</td><td><b>{showField(k, f[k]!.v)}</b></td><td className="so">“{f[k]!.said}”</td></tr>)}
+      <tr><td>Load on one castor</td><td><b>{c.need} kg</b></td><td className="so">({f.load?.v} kg + {f.tare?.v} kg) ÷ {Math.max(1, Number(f.wheels?.v) - 1)} castors. One is left out, because on an uneven floor one wheel may not touch.</td></tr></tbody></table></div></div>}
+    {open && <div className="sx-gap"><h2>Castors that carry {c.need} kg</h2><div className="card tw"><table className="t sx-tab"><thead><tr><th>Castor</th><th>Wheel</th><th className="n">Carries</th><th className="n">Up to</th><th className="n">Rate</th><th>For {heat} °C?</th></tr></thead><tbody>
+      {can.map((x) => <tr key={x.code} className={x.code === code ? 'use' : ''}><td><b>{x.code}</b></td><td>{x.dia} mm {x.mat}{x.brake === 'yes' ? ', brake' : ''}</td><td className="n">{x.load} kg</td><td className="n">{x.temp} °C</td><td className="n">{inr(x.rate)}</td><td>{x.temp >= heat ? <span className="sx-yes"><Icon name="check" size={15} />Yes</span> : <b className="rd">Too hot</b>}</td></tr>)}</tbody></table></div>
+      {pick && pick.mat !== f.mat?.v && <p className="so sx-gap">{pick.code} is {pick.mat}, not {f.mat?.v} as asked. {pick.mat === 'Cast iron' ? 'Cast iron takes the heat but is harder on the floor and louder. Please check with the customer.' : 'Please check with the customer.'}</p>}</div>}
     {c.engineer && <p className="nt">{c.engineer.by}: “{c.engineer.note}”</p>}
     {open && <div className="fx"><h2>For the engineer</h2><p className="so">{c.need} kg on one castor. The emails and all details are attached.</p><div className="ff sx-gap"><label className="wide"><span>Castor for this use</span><select value={code} onChange={(e) => setCode(e.target.value)}>{can.map((x) => <option key={x.code} value={x.code}>{x.code}, {x.dia} mm {x.mat}, {x.load} kg, up to {x.temp} °C</option>)}</select></label><label className="wide"><span>Reason or condition</span><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: only below 4 km an hour" /></label></div>
       <Turn c={c}><button className="b p" disabled={note.trim().length < 3 || !code} onClick={() => act('engineer', { code, note }, 'engineer', 'Allowed. The quotation is being made.')}>Allow this castor</button><button className="b" disabled={note.trim().length < 3} onClick={() => act('engineer', { note }, 'engineer')}>We cannot supply it</button></Turn></div>}
@@ -129,6 +144,7 @@ function QuotePage({ c, act }: { c: SCase; act: Act_ }) {
   const save = (set: object) => run(() => post('s/quote', { id: c.id, user: me.id, set }));
   const Edit = ({ k, v, name, max }: { k: 'qty' | 'disc' | 'freight'; v: number; name: string; max?: number }) => (open && me.id !== 'anil' ? <input key={`${k}${v}`} type="number" min={k === 'qty' ? 1 : 0} max={max} aria-label={name} defaultValue={v} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} onBlur={(e) => { const x = Number(e.target.value); if (e.target.value !== '' && x !== v) void save({ [k]: k === 'qty' ? Math.round(x) : x }).then((ok) => { if (!ok) e.target.value = String(v); }); else e.target.value = String(v); }} /> : <>{k === 'freight' ? inr2(v) : v.toLocaleString('en-IN')}</>);
   return <><div className="sx-top"><p className="px-big">{open ? 'The quotation is ready. Shall it go out?' : `Quotation ${q.no} is sent.`}</p>{open && <Turn c={c}><button className="b p" onClick={() => act('approve', {}, 'quote', 'Approved. The quotation is sent.')}>Approve and send</button></Turn>}</div>
+    {open && <Why what={<>The agent made quotation {q.no} for {c.customer}: {q.qty} × {sku.code} at {inr(sku.rate)}, {q.disc}% discount, freight {inr(q.freight)}, GST, total <b>{inr(t.total)}</b>. It added everything up again.</>} yes={<>The quotation goes to {c.person || c.customer} by email. Three reminders are planned with it, so it is not forgotten.</>} no={<>Nothing goes out. Change quantity, discount or freight below, or tell the agent in your own words.{over ? ` ${q.disc}% is above the ${lim}% limit, so only ${s.people[1].name} can approve it.` : ''}</>} />}
     <div className="sx-two"><article className="card sx-paper"><header><div><b>{s.company.name}</b><small>Quotation {q.no}, {d1(c.sentOn || s.day)}</small></div><div><b>{c.customer}</b><small>Delivery: {showField('place', c.fields!.place!.v)}</small></div></header>
       <table><tbody>
         <tr><td><b>{sku.code}</b><small>{sku.dia} mm {sku.mat}, {sku.type}, {sku.fit}, {sku.brake === 'yes' ? 'with brake' : 'no brake'}. HSN {sku.hsn}</small></td><td className="n">{inr2(sku.rate)}</td></tr>
@@ -168,6 +184,7 @@ function Follow({ c, act, auto, typing }: { c: SCase; act: Act_; auto: boolean; 
 function Heard({ c, act, auto }: { c: SCase; act: Act_; auto: boolean }) {
   const s = useS(), h = c.heard!, [text, set] = useState(h.draft), who = s.people.find((x) => x.id === c.approver), match = h.kind === 'order' && h.rows.length > 0 && h.rows.every((r) => r.ok);
   return <div className="sx-gap">{auto && h.draft && who && <p className="sx-auto"><i className="sp1" />Demo: {who.name} {match ? 'accepts the order' : 'sends this answer'} in a moment. Press Pause to do it yourself.</p>}
+    {h.draft && <Why what={<>{c.person || c.customer} answered: “{h.text}” The agent understood: {h.means[0].toLowerCase() + h.means.slice(1)}.</>} yes={match ? <>The order is accepted against {c.quote!.no} and the confirmation goes to {c.person || c.customer}. Then the agent checks the stock.</> : <>This answer goes to {c.person || c.customer}. {h.kind === 'order' ? 'The order is not accepted until it matches the quotation.' : 'The agent then waits for the next answer.'}</>} no={<>Nothing goes out. Change the text first{h.kind === 'price' || h.kind === 'late' ? ', or change the quotation' : ''}.</>} />}
     {h.rows.length > 0 && <div className="card tw"><table className="t sx-tab"><thead><tr><th>Order against quotation</th><th className="n">Quotation</th><th className="n">Their order</th><th></th></tr></thead><tbody>{h.rows.map((r) => <tr key={r.what}><td>{r.what}</td><td className="n">{r.ours}</td><td className="n">{r.theirs}</td><td>{r.ok ? <span className="sx-yes"><Icon name="check" size={15} />Same</span> : <b className="rd">Different</b>}</td></tr>)}</tbody></table></div>}
     {h.warn && <p className="nt sx-risk sx-gap">{h.warn}</p>}
     <p className="sx-next"><b>Next step:</b> {h.next}.</p>
@@ -178,7 +195,7 @@ function Heard({ c, act, auto }: { c: SCase; act: Act_; auto: boolean }) {
 /** After the order: the store is checked, and what is short goes to production after a yes. */
 function StockCheck({ c, act }: { c: SCase; act: Act_ }) {
   const k = c.stock!, q = c.quote!, [text, set] = useState(k.draft), open = c.phase === 'stock', sent = c.steps.find((x) => x.text.endsWith('message to production'))?.detail ?? k.draft;
-  return <div className="sx-gap"><h2>The agent checked the store</h2>
+  return <div className="sx-gap">{open && <Why what={<>{c.customer} ordered {q.qty} × {q.code}. Only {k.have} are in the store. The agent kept these {k.have} for this order. {k.short} are short.</>} yes={<>The message goes to {k.to}: make {k.short} so they leave on {d1(k.rest)}. Then the order goes to dispatch and the records are updated.</>} no={<>Nothing goes to production. You can change the text first. The {k.have} stay kept for {c.customer}.</>} />}<h2 className="sx-gap">The agent checked the store</h2>
     <div className="card tw"><table className="t sx-tab"><tbody>
       <tr><td>Ordered by {c.customer}</td><td className="n"><b>{q.qty}</b></td><td>{q.code}</td></tr>
       <tr><td>In the store</td><td className="n">{k.have}</td><td><span className="sx-yes"><Icon name="check" size={15} />Kept for {c.customer}, leave on {d1(k.first)}</span></td></tr>
