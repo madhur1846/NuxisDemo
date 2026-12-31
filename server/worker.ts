@@ -317,7 +317,8 @@ async function loop(job: Job, mine: number) {
     if (!isPaused() && running()[job]) {
       const next = listItems().find((i) => i.job === job && i.status === 'new');
       if (next) {
-        await workOn(next, mine);
+        // A mistake in one item must never stop the agent: the item is marked failed and the agent goes on.
+        try { await workOn(next, mine); } catch (e) { console.error('Agent step failed:', (e as Error).message); try { updateItem(next.id, { status: 'failed', headline: (e as Error).message, approver: '' }); changed(next.id); } catch { /* the next round tries again */ } await sleep(1000); continue; }
         // Leave a finished investigation on the screen for a moment before the next one starts.
         const by = getItem(next.id)?.by;
         await sleep(by && by !== 'rules' ? config.holdMs : config.stepMs / 3);
