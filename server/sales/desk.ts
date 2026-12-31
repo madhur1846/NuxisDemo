@@ -181,6 +181,8 @@ export function hearCase(id: string, text: string) {
     if (o.qty !== null) h.rows.push({ what: 'Quantity', ours: nice(q.qty), theirs: nice(o.qty), ok: o.qty === q.qty }); if (o.rate !== null) h.rows.push({ what: 'Rate for one', ours: `₹${net.toFixed(2)}`, theirs: `₹${o.rate.toFixed(2)}`, ok: Math.abs(o.rate - net) < 0.01 });
     // The difference in money, before GST, and the discount the order really asks for.
     if (o.rate !== null) { const ours = Math.round(net * q.qty * 100) / 100, theirs = Math.round(o.rate * (o.qty ?? q.qty) * 100) / 100; h.rows.push({ what: 'Order value before GST', ours: inr(ours), theirs: inr(theirs), ok: Math.abs(ours - theirs) < 0.01 });
+      // The discount agreed with this customer (their rate contract) against the discount the order really takes.
+      { const eff = Math.round((1 - o.rate / s.rate) * 10000) / 100; h.rows.push({ what: 'Agreed discount', ours: `${q.disc}%`, theirs: `${eff}%`, ok: Math.abs(eff - q.disc) < 0.01 }); }
       if (theirs < ours - 0.01) { const eff = Math.round((1 - o.rate / s.rate) * 10000) / 100, lim = person('neha').max, top = person('vikram'); h.warn = `The order is ${inr(Math.round((ours - theirs) * 100) / 100)} less than our quotation. That is a discount of ${eff}% on the list rate, and the limit is ${lim}%. ${person('neha').name} cannot accept it. Only ${top.name}, ${top.role}, can agree to a new price.`; } }
     // Payment terms of the order against the terms of the quotation.
     if (o.pay !== null) { const ours = Number(setup().payment.match(/\d+/)?.[0] ?? 0); h.rows.push({ what: 'Payment terms', ours: setup().payment, theirs: `${o.pay} days`, ok: o.pay === ours }); }
@@ -203,7 +205,7 @@ export function answerCase(id: string, user: string, text: string, again: boolea
   if (h.kind === 'order' && !bad) {
     // Before dispatch the agent looks into the store. What is short goes to production, after a yes.
     const q = c.quote!, s = skus().find((x) => x.code === q.code)!, have = Math.min(s.stock, q.qty), short_ = q.qty - have, first = addWork(theSales().day, setup().dispatch_days, []), rest = [q.ready, first].sort().at(-1)!, to = setup().production;
-    if (!short_) { step(c, 'Follow-up agent', 'Checked the stock', `All ${nice(q.qty)} are in the store and are kept for ${c.customer}.`); c.phase = 'won'; step(c, 'Follow-up agent', 'Gave the order to dispatch', `${nice(q.qty)} × ${q.code}, leaves on ${short(first)}.`); }
+    if (!short_) { step(c, 'Follow-up agent', 'Checked the stock', `All ${nice(q.qty)} are in the store and are kept for ${c.customer}.`); c.phase = 'won'; step(c, 'Follow-up agent', 'Gave the order to dispatch', `${nice(q.qty)} × ${q.code}, leaves on ${short(first)}.`); records(c); }
     else {
       const draft = `Dear ${to.name.split(' ')[0]},\n\nWe have an order from ${c.customer} against quotation ${q.no}: ${nice(q.qty)} × ${q.code}.\n\nIn the store: ${nice(have)}. These are now kept for this order and leave on ${short(first)}.\nShort: ${nice(short_)}. Please make them, so that they can leave on ${short(rest)}.\n\nPlease confirm the date today.\n\nRegards,\n${p.name}`;
       c.stock = { have, short: short_, first, rest, to: `${to.name}, ${to.role}`, draft }; c.phase = 'stock'; c.approver = p.id;
@@ -214,11 +216,16 @@ export function answerCase(id: string, user: string, text: string, again: boolea
   else { c.phase = 'sent'; const d = theSales(), days = setup().follow_up_days, who = c.person.split(' ')[0] || 'Sir or Madam'; c.plan = days.map((x, i) => ({ day: addWork(calendarDays(d.day, x), 0, []), text: `Dear ${who}, ${['did you see our last message?', 'can we help you with anything else for this quotation?', 'is this requirement still open?'][i]}`, sent: false })); step(c, 'Follow-up agent', 'Planned three new reminders', c.plan.map((x) => `${short(x.day)}: ${x.text}`).join('\n')); }
   save();
 }
+/** After the order the records are updated, only where something changed. In the demo no real ERP is connected. */
+function records(c: SCase) {
+  const q = c.quote!, k = c.stock, t = sums(c).total;
+  step(c, 'Follow-up agent', 'Updated the records', [`ERP: sales order SO-${q.no.slice(2)} entered, ${nice(q.qty)} × ${q.code}, ${inr(t)} with GST`, k ? `Stock: ${nice(k.have)} kept for ${c.customer}` : `Stock: ${nice(q.qty)} kept for ${c.customer}`, ...(k ? [`Production: request for ${nice(k.short)}, by ${short(k.rest)}`] : []), `Quotation ${q.no}: marked as won`, 'Simulated. No real ERP is connected.'].join('\n'));
+}
 /** The message to production goes out after a yes. Then the order goes to dispatch. */
 export function stockCase(id: string, user: string, text: string) {
   const c = caseOf(id); inPhase(c, 'stock'); const p = may(c, user), k = c.stock!, q = c.quote!;
   step(c, p.name, text === k.draft ? 'Approved the message to production' : 'Changed and approved the message to production', text); step(c, 'Follow-up agent', `Message sent to ${k.to}`, 'Simulated. No email left this computer.');
-  c.phase = 'won'; c.approver = ''; step(c, 'Follow-up agent', 'Gave the order to dispatch', `${nice(k.have)} × ${q.code} leave on ${short(k.first)}. ${nice(k.short)} follow on ${short(k.rest)}, once production has made them.`); save();
+  c.phase = 'won'; c.approver = ''; step(c, 'Follow-up agent', 'Gave the order to dispatch', `${nice(k.have)} × ${q.code} leave on ${short(k.first)}. ${nice(k.short)} follow on ${short(k.rest)}, once production has made them.`); records(c); save();
 }
 /** A person has called after three reminders without an answer. */
 export function closeCase(id: string, user: string) { const c = caseOf(id); inPhase(c, 'call'); const p = may(c, user); c.phase = 'closed'; c.approver = ''; step(c, p.name, 'Closed the quotation after a call'); save(); }
